@@ -1,9 +1,24 @@
 @model List<DealerManagement.Model.Entities.Menu>
 
 <style>
-    .nav-item > a:hover {
-        background-color: #448aff !important;
-        color: white !important;
+    /* Disable blue hover background/color and keep normal white background & existing text color */
+    .leftSidebar .nav-sidebar > .nav-item > a.nav-link:not(.treeview-expanded):hover,
+    .leftSidebar .nav-sidebar > .nav-item > a.nav-link:not(.treeview-expanded):focus {
+        background-color: #fff !important;
+        color: #000 !important;
+    }
+
+    [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link,
+    [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link:hover,
+    [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link:focus,
+    [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link.active,
+    [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link.active:hover,
+    ul.nav-sidebar .nav-treeview .nav-treeview a,
+    ul.nav-sidebar .nav-treeview .nav-treeview a:hover {
+        background-color: #fff !important;
+        color: #000 !important;
+        margin-left: 0 !important;
+        width: 100% !important;
     }
 
     .nav-item > a {
@@ -19,7 +34,26 @@
     .nav-sidebar .nav-treeview {
         display: none;
         list-style: none;
-        padding: 0;
+        padding: 0 !important;
+        margin-left: 0 !important;
+    }
+
+    /* Align child & sub-child menus with parent Master menu icon */
+    .leftSidebar .nav-sidebar .nav-treeview,
+    .leftSidebar .nav-sidebar .nav-treeview .nav-treeview {
+        padding-left: 0 !important;
+        margin-left: 0 !important;
+    }
+
+    .leftSidebar .nav-sidebar .nav-treeview > .nav-item > a.nav-link {
+        padding-left: 1rem !important;
+        margin-left: 0 !important;
+    }
+
+    .leftSidebar .nav-sidebar .nav-treeview > .nav-item > a.nav-link > .nav-icon {
+        margin-left: 0 !important;
+        margin-right: 0.5rem !important;
+        width: auto !important;
     }
 
     .treeview-expanded {

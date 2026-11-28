@@ -68,6 +68,43 @@
             color: #1f2d3d !important;
             font-weight: 600 !important;
         }
+        /* Fix unnecessary gap between brand-link and sidebar menu */
+        .layout-navbar-fixed.layout-fixed .wrapper .main-sidebar .sidebar {
+            margin-top: 0 !important;
+            padding-top: 0.25rem !important;
+        }
+        /* Remove gap under expanded nested menu & disable blue hover */
+        .leftSidebar .nav-sidebar .nav-treeview {
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        .leftSidebar .nav-sidebar .nav-treeview > .nav-item {
+            margin: 2px 0 !important;
+            padding: 0 !important;
+        }
+        .leftSidebar .nav-sidebar .nav-treeview > .nav-item:last-child {
+            margin-bottom: 0 !important;
+        }
+        .leftSidebar .nav-sidebar .nav-link p {
+            margin: 0 !important;
+        }
+        .leftSidebar .nav-sidebar > .nav-item > a.nav-link:not(.treeview-expanded):hover,
+        .leftSidebar .nav-sidebar > .nav-item > a.nav-link:not(.treeview-expanded):focus {
+            background-color: #fff !important;
+            color: #000 !important;
+        }
+        [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link,
+        [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link:hover,
+        [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link:focus,
+        [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link.active,
+        [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link.active:hover,
+        ul.nav-sidebar .nav-treeview .nav-treeview a,
+        ul.nav-sidebar .nav-treeview .nav-treeview a:hover {
+            background-color: #fff !important;
+            color: #000 !important;
+            margin-left: 0 !important;
+            width: 100% !important;
+        }
     </style>
 </head>
 <body class="hold-transition sidebar-mini layout-fixed layout-navbar-fixed">
@@ -163,7 +200,7 @@
 
             <div class="sidebar">
                 <!-- Dynamic Menu Navigation from Database -->
-                <nav class="mt-2" id="partialViewContainer">
+                <nav class="mt-0" id="partialViewContainer">
                     <div class="text-center text-white-50 p-3">
                         <i class="fas fa-spinner fa-spin mr-1"></i> Loading Menus...
                     </div>
@@ -322,13 +359,16 @@
             });
           
             // Load Dynamic Sidebar Menu (scoped to authenticated user)
+            const SIDEBAR_CACHE_VERSION = "v3";
             let currentUserId = '@User.FindFirst(ClaimTypes.NameIdentifier)?.Value';
             let cachedUserId = sessionStorage.getItem("sidebarUserId");
+            let cachedVersion = sessionStorage.getItem("sidebarVersion");
             let cachedSidebar = sessionStorage.getItem("sidebarHtml");
 
-            if (cachedUserId !== currentUserId) {
+            if (cachedUserId !== currentUserId || cachedVersion !== SIDEBAR_CACHE_VERSION) {
                 sessionStorage.removeItem("sidebarHtml");
                 sessionStorage.setItem("sidebarUserId", currentUserId);
+                sessionStorage.setItem("sidebarVersion", SIDEBAR_CACHE_VERSION);
                 cachedSidebar = null;
             }
 
