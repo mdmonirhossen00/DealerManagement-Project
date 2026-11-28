@@ -11,6 +11,7 @@ using DealerManagement.Model.Common;
 using DealerManagement.Model.KendoCommon;
 using DealerManagement.Model.ViewModels;
 using DealerManagement.Service.Interfaces;
+using DealerManagement.UI.Helpers;
 
 namespace DealerManagement.UI.Controllers
 {
@@ -20,15 +21,18 @@ namespace DealerManagement.UI.Controllers
         private readonly IUserService _userService;
         private readonly IRoleService _roleService;
         private readonly IWebHostEnvironment _webHostEnvironment;
+        private readonly IUserMonitoringService _monitoringService;
 
         public UserController(
             IUserService userService, 
             IRoleService roleService, 
-            IWebHostEnvironment webHostEnvironment)
+            IWebHostEnvironment webHostEnvironment,
+            IUserMonitoringService monitoringService)
         {
             _userService = userService;
             _roleService = roleService;
             _webHostEnvironment = webHostEnvironment;
+            _monitoringService = monitoringService;
         }
 
         [HttpGet]
@@ -91,6 +95,15 @@ namespace DealerManagement.UI.Controllers
 
             if (result.Success)
             {
+                var ctx = ActivityLogHelper.GetUserContext(HttpContext);
+                await _monitoringService.LogActivityAsync(
+                    ctx.UserId, ctx.UserName, "Insert", "User",
+                    result.Data?.UserID.ToString(),
+                    $"Created user '{model.UserName}'",
+                    null,
+                    new { model.UserName, model.FullName, model.Email, model.PhoneNumber, model.RoleID, model.IsActive },
+                    ctx.IpAddress);
+
                 TempData["SuccessMessage"] = result.Message;
                 return RedirectToAction("Index");
             }
@@ -134,9 +147,11 @@ namespace DealerManagement.UI.Controllers
                 return View(model);
             }
 
+            UserVM? oldUserSnapshot = null;
             try
             {
                 var existingUser = await _userService.GetByIdAsync(model.UserID);
+                oldUserSnapshot = existingUser.Data;
                 string? oldPicture = existingUser.Data?.ProfilePicture;
 
                 if (model.RemoveProfilePicture)
@@ -168,6 +183,15 @@ namespace DealerManagement.UI.Controllers
 
             if (result.Success)
             {
+                var ctx = ActivityLogHelper.GetUserContext(HttpContext);
+                await _monitoringService.LogActivityAsync(
+                    ctx.UserId, ctx.UserName, "Update", "User",
+                    model.UserID.ToString(),
+                    $"Updated user '{model.UserName}'",
+                    oldUserSnapshot == null ? null : new { oldUserSnapshot.UserName, oldUserSnapshot.FullName, oldUserSnapshot.Email, oldUserSnapshot.PhoneNumber, oldUserSnapshot.RoleID, oldUserSnapshot.IsActive },
+                    new { model.UserName, model.FullName, model.Email, model.PhoneNumber, model.RoleID, model.IsActive },
+                    ctx.IpAddress);
+
                 TempData["SuccessMessage"] = result.Message;
                 return RedirectToAction("Index");
             }
@@ -183,6 +207,17 @@ namespace DealerManagement.UI.Controllers
         {
             string currentUserName = User.Identity?.Name ?? "System";
             var result = await _userService.ToggleStatusAsync(id, currentUserName);
+            if (result.Success)
+            {
+                var ctx = ActivityLogHelper.GetUserContext(HttpContext);
+                await _monitoringService.LogActivityAsync(
+                    ctx.UserId, ctx.UserName, "Update", "User",
+                    id.ToString(),
+                    $"Toggled active status for UserID {id}",
+                    null,
+                    new { UserID = id, IsActive = result.Data },
+                    ctx.IpAddress);
+            }
             return Json(new { success = result.Success, message = result.Message, data = result.Data });
         }
 

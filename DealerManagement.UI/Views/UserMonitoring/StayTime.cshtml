@@ -1,0 +1,222 @@
+@{
+    ViewData["Title"] = "User Stay Time";
+    var users = ViewBag.Users as List<DealerManagement.Model.ViewModels.UserVM> ?? new List<DealerManagement.Model.ViewModels.UserVM>();
+}
+
+<div class="content-header">
+    <div class="container-fluid">
+        <div class="row mb-2">
+            <div class="col-sm-6">
+                <h1 class="m-0 text-dark">
+                    <i class="fas fa-clock mr-2 text-warning"></i> User Stay Time &amp; Daily Usage
+                </h1>
+            </div>
+            <div class="col-sm-6">
+                <ol class="breadcrumb float-sm-right">
+                    <li class="breadcrumb-item"><a href="/Home/Index">Home</a></li>
+                    <li class="breadcrumb-item active">User Stay Time</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid">
+    <div class="card card-outline card-warning shadow-sm mb-3">
+        <div class="card-body py-2">
+            <div class="row align-items-end">
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <label class="mb-1 small font-weight-bold">From Date</label>
+                    <input type="date" id="filterFromDate" class="form-control form-control-sm" value="@DateTime.Today.AddDays(-7).ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <label class="mb-1 small font-weight-bold">To Date</label>
+                    <input type="date" id="filterToDate" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <label class="mb-1 small font-weight-bold">User</label>
+                    <select id="filterUserId" class="form-control form-control-sm">
+                        <option value="">-- All Users --</option>
+                        @foreach (var u in users)
+                        {
+                            <option value="@u.UserID">@u.UserName (@u.FullName)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <button type="button" id="btnFilter" class="btn btn-warning btn-sm mr-1">
+                        <i class="fas fa-search mr-1"></i> Filter
+                    </button>
+                    <button type="button" id="btnReset" class="btn btn-secondary btn-sm">
+                        <i class="fas fa-undo mr-1"></i> Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card card-outline card-secondary shadow-sm">
+        <div class="card-header">
+            <h3 class="card-title font-weight-bold">Daily Total Software Usage</h3>
+        </div>
+        <div class="card-body">
+            <div id="stayTimeGrid"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Individual Sessions Modal -->
+<div class="modal fade" id="sessionsModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title font-weight-bold"><i class="fas fa-list mr-2"></i> Individual Login Sessions</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p id="sessionsModalHeader" class="font-weight-bold mb-2"></p>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-sm table-striped">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>Login Time</th>
+                                <th>Logout Time</th>
+                                <th>Duration</th>
+                                <th>Status / Reason</th>
+                                <th>IP / Device</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sessionsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function showUserSessions(userId, userName, usageDateStr) {
+            var dateOnly = kendo.toString(kendo.parseDate(usageDateStr), "yyyy-MM-dd");
+            $("#sessionsModalHeader").text("User: " + userName + " | Date: " + dateOnly);
+            $("#sessionsTableBody").html("<tr><td colspan='5' class='text-center'>Loading...</td></tr>");
+            $("#sessionsModal").modal("show");
+
+            $.get("/UserMonitoring/GetUserSessionsByDate", { userId: userId, usageDate: dateOnly }, function (res) {
+                if (!res.success || !res.items || res.items.length === 0) {
+                    $("#sessionsTableBody").html("<tr><td colspan='5' class='text-center text-muted'>No sessions found.</td></tr>");
+                    return;
+                }
+                var rows = "";
+                $.each(res.items, function (i, s) {
+                    var loginStr = kendo.toString(kendo.parseDate(s.loginTime), "hh:mm:ss tt");
+                    var logoutStr = s.logoutTime ? kendo.toString(kendo.parseDate(s.logoutTime), "hh:mm:ss tt") : "<span class='badge badge-success'>Online</span>";
+                    var statusStr = s.isOnline ? "<span class='badge badge-success'>Active</span>" : kendo.htmlEncode(s.logoutReason || "Closed");
+                    rows += "<tr>" +
+                        "<td>" + loginStr + "</td>" +
+                        "<td>" + logoutStr + "</td>" +
+                        "<td><strong>" + kendo.htmlEncode(s.formattedDuration) + "</strong></td>" +
+                        "<td>" + statusStr + "</td>" +
+                        "<td>" + kendo.htmlEncode((s.ipAddress || "") + " (" + (s.browser || "") + ")") + "</td>" +
+                        "</tr>";
+                });
+                $("#sessionsTableBody").html(rows);
+            });
+        }
+
+        $(document).ready(function () {
+            var gridDataSource = new kendo.data.DataSource({
+                type: "json",
+                serverPaging: true,
+                serverSorting: true,
+                serverFiltering: true,
+                pageSize: 20,
+                transport: {
+                    read: {
+                        url: "/UserMonitoring/GetStayTimeGrid",
+                        type: "POST",
+                        dataType: "json",
+                        cache: false
+                    },
+                    parameterMap: function (options) {
+                        options.fromDate = $("#filterFromDate").val() || null;
+                        options.toDate = $("#filterToDate").val() || null;
+                        options.userId = $("#filterUserId").val() || null;
+                        return options;
+                    }
+                },
+                schema: {
+                    data: "items",
+                    total: "totalCount",
+                    model: {
+                        fields: {
+                            userID: { type: "number" },
+                            userName: { type: "string" },
+                            fullName: { type: "string" },
+                            roleName: { type: "string" },
+                            usageDate: { type: "date" },
+                            sessionCount: { type: "number" },
+                            totalStaySeconds: { type: "number" },
+                            formattedTotalTime: { type: "string" },
+                            firstLoginTime: { type: "date" },
+                            lastActivityTime: { type: "date" },
+                            hasActiveSession: { type: "boolean" }
+                        }
+                    }
+                }
+            });
+
+            $("#stayTimeGrid").kendoGrid({
+                dataSource: gridDataSource,
+                pageable: {
+                    refresh: true,
+                    pageSizes: [10, 20, 50, 100, "all"],
+                    buttonCount: 5
+                },
+                sortable: true,
+                filterable: true,
+                columns: [
+                    { field: "usageDate", title: "Date", width: "120px", format: "{0:dd-MMM-yyyy}" },
+                    { field: "userName", title: "Username", width: "120px" },
+                    { field: "fullName", title: "Full Name", width: "155px" },
+                    { field: "roleName", title: "Role", width: "100px" },
+                    { field: "sessionCount", title: "Sessions", width: "90px" },
+                    {
+                        field: "formattedTotalTime",
+                        title: "Total Stay Time",
+                        width: "130px",
+                        template: function (d) {
+                            return "<span class='badge badge-primary' style='font-size:12px;'>" + kendo.htmlEncode(d.formattedTotalTime) + "</span>";
+                        }
+                    },
+                    { field: "firstLoginTime", title: "First Login", width: "145px", format: "{0:hh:mm:ss tt}" },
+                    { field: "lastActivityTime", title: "Last Activity", width: "145px", format: "{0:hh:mm:ss tt}" },
+                    {
+                        title: "Details",
+                        width: "110px",
+                        template: function (d) {
+                            var dateStr = kendo.toString(kendo.parseDate(d.usageDate), "yyyy-MM-dd");
+                            return "<button type='button' class='btn btn-outline-warning btn-xs' onclick=\"showUserSessions(" + d.userID + ", '" + kendo.htmlEncode(d.userName) + "', '" + dateStr + "')\"><i class='fas fa-list'></i> Sessions</button>";
+                        }
+                    }
+                ]
+            });
+
+            $("#btnFilter").on("click", function () {
+                gridDataSource.page(1);
+            });
+
+            $("#btnReset").on("click", function () {
+                $("#filterFromDate").val("");
+                $("#filterToDate").val("");
+                $("#filterUserId").val("");
+                gridDataSource.page(1);
+            });
+        });
+    </script>
+}

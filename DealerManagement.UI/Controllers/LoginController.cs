@@ -16,10 +16,12 @@ namespace DealerManagement.UI.Controllers
     public class LoginController : Controller
     {
         private readonly IAuthService _authService;
+        private readonly IUserMonitoringService _monitoringService;
 
-        public LoginController(IAuthService authService)
+        public LoginController(IAuthService authService, IUserMonitoringService monitoringService)
         {
             _authService = authService;
+            _monitoringService = monitoringService;
         }
 
         [HttpGet]
@@ -56,6 +58,7 @@ namespace DealerManagement.UI.Controllers
             }
 
             var user = result.Data;
+            var sessionToken = Guid.NewGuid();
 
             var claims = new List<Claim>
             {
@@ -66,7 +69,8 @@ namespace DealerManagement.UI.Controllers
                 new Claim(ClaimTypes.MobilePhone, user.PhoneNumber ?? string.Empty),
                 new Claim(ClaimTypes.Role, user.RoleName ?? "User"),
                 new Claim("RoleId", (user.RoleID ?? 0).ToString()),
-                new Claim("ProfilePicture", user.ProfilePicture ?? string.Empty)
+                new Claim("ProfilePicture", user.ProfilePicture ?? string.Empty),
+                new Claim("LoginSessionId", sessionToken.ToString())
             };
 
             var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
@@ -85,6 +89,10 @@ namespace DealerManagement.UI.Controllers
                 new ClaimsPrincipal(claimsIdentity),
                 authProperties);
 
+            var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
+            var userAgent = Request.Headers["User-Agent"].ToString();
+            await _monitoringService.RecordLoginAsync(user.UserID, user.UserName, sessionToken, ipAddress, userAgent);
+
             if (!string.IsNullOrEmpty(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
             {
                 return Redirect(model.ReturnUrl);
@@ -96,6 +104,12 @@ namespace DealerManagement.UI.Controllers
         [HttpGet]
         public async Task<IActionResult> LogOff()
         {
+            var sessionClaim = User.FindFirst("LoginSessionId")?.Value;
+            if (Guid.TryParse(sessionClaim, out Guid sessionToken))
+            {
+                await _monitoringService.RecordLogoutAsync(sessionToken, "Logout");
+            }
+
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 
             foreach (var cookie in Request.Cookies.Keys)

@@ -1,0 +1,164 @@
+@{
+    ViewData["Title"] = "Login History";
+    var users = ViewBag.Users as List<DealerManagement.Model.ViewModels.UserVM> ?? new List<DealerManagement.Model.ViewModels.UserVM>();
+}
+
+<div class="content-header">
+    <div class="container-fluid">
+        <div class="row mb-2">
+            <div class="col-sm-6">
+                <h1 class="m-0 text-dark">
+                    <i class="fas fa-history mr-2 text-primary"></i> User Login History
+                </h1>
+            </div>
+            <div class="col-sm-6">
+                <ol class="breadcrumb float-sm-right">
+                    <li class="breadcrumb-item"><a href="/Home/Index">Home</a></li>
+                    <li class="breadcrumb-item active">Login History</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid">
+    <div class="card card-outline card-primary shadow-sm mb-3">
+        <div class="card-body py-2">
+            <div class="row align-items-end">
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <label class="mb-1 small font-weight-bold">From Date</label>
+                    <input type="date" id="filterFromDate" class="form-control form-control-sm" value="@DateTime.Today.AddDays(-7).ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <label class="mb-1 small font-weight-bold">To Date</label>
+                    <input type="date" id="filterToDate" class="form-control form-control-sm" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <label class="mb-1 small font-weight-bold">User</label>
+                    <select id="filterUserId" class="form-control form-control-sm">
+                        <option value="">-- All Users --</option>
+                        @foreach (var u in users)
+                        {
+                            <option value="@u.UserID">@u.UserName (@u.FullName)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3 col-sm-6 mb-2">
+                    <button type="button" id="btnFilter" class="btn btn-primary btn-sm mr-1">
+                        <i class="fas fa-search mr-1"></i> Filter
+                    </button>
+                    <button type="button" id="btnReset" class="btn btn-secondary btn-sm">
+                        <i class="fas fa-undo mr-1"></i> Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card card-outline card-secondary shadow-sm">
+        <div class="card-header">
+            <h3 class="card-title font-weight-bold">Login &amp; Logout Records</h3>
+        </div>
+        <div class="card-body">
+            <div id="loginHistoryGrid"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var gridDataSource = new kendo.data.DataSource({
+                type: "json",
+                serverPaging: true,
+                serverSorting: true,
+                serverFiltering: true,
+                pageSize: 20,
+                transport: {
+                    read: {
+                        url: "/UserMonitoring/GetLoginHistoryGrid",
+                        type: "POST",
+                        dataType: "json",
+                        cache: false
+                    },
+                    parameterMap: function (options) {
+                        options.fromDate = $("#filterFromDate").val() || null;
+                        options.toDate = $("#filterToDate").val() || null;
+                        options.userId = $("#filterUserId").val() || null;
+                        return options;
+                    }
+                },
+                schema: {
+                    data: "items",
+                    total: "totalCount",
+                    model: {
+                        id: "loginHistoryID",
+                        fields: {
+                            loginHistoryID: { type: "number" },
+                            userName: { type: "string" },
+                            fullName: { type: "string" },
+                            roleName: { type: "string" },
+                            loginTime: { type: "date" },
+                            logoutTime: { type: "date" },
+                            formattedDuration: { type: "string" },
+                            isOnline: { type: "boolean" },
+                            logoutReason: { type: "string" },
+                            ipAddress: { type: "string" },
+                            browser: { type: "string" },
+                            device: { type: "string" }
+                        }
+                    }
+                }
+            });
+
+            $("#loginHistoryGrid").kendoGrid({
+                dataSource: gridDataSource,
+                pageable: {
+                    refresh: true,
+                    pageSizes: [10, 20, 50, 100, "all"],
+                    buttonCount: 5
+                },
+                sortable: true,
+                filterable: true,
+                columns: [
+                    { field: "userName", title: "Username", width: "120px" },
+                    { field: "fullName", title: "Full Name", width: "150px" },
+                    { field: "loginTime", title: "Login Time", width: "160px", format: "{0:dd-MMM-yyyy hh:mm:ss tt}" },
+                    {
+                        field: "logoutTime",
+                        title: "Logout Time",
+                        width: "160px",
+                        template: function (d) {
+                            return d.logoutTime ? kendo.toString(kendo.parseDate(d.logoutTime), "dd-MMM-yyyy hh:mm:ss tt") : "<span class='badge badge-success'>Online</span>";
+                        }
+                    },
+                    { field: "formattedDuration", title: "Stay Duration", width: "115px" },
+                    {
+                        field: "logoutReason",
+                        title: "Status / Reason",
+                        width: "170px",
+                        template: function (d) {
+                            if (d.isOnline) return "<span class='badge badge-success'>Active</span>";
+                            var cls = d.logoutReason === "Logout" ? "badge-secondary" : "badge-warning";
+                            return "<span class='badge " + cls + "'>" + kendo.htmlEncode(d.logoutReason || "Closed") + "</span>";
+                        }
+                    },
+                    { field: "ipAddress", title: "IP Address", width: "125px" },
+                    { field: "browser", title: "Browser", width: "125px" },
+                    { field: "device", title: "Device", width: "125px" }
+                ]
+            });
+
+            $("#btnFilter").on("click", function () {
+                gridDataSource.page(1);
+            });
+
+            $("#btnReset").on("click", function () {
+                $("#filterFromDate").val("");
+                $("#filterToDate").val("");
+                $("#filterUserId").val("");
+                gridDataSource.page(1);
+            });
+        });
+    </script>
+}

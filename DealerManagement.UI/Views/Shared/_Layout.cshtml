@@ -544,6 +544,22 @@
                     }
                 });
             });
+
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <text>
+                // User Monitoring Heartbeat (keeps LastActivityTime & StayDuration accurate)
+                function sendSessionHeartbeat() {
+                    $.ajax({
+                        url: '/UserMonitoring/Heartbeat',
+                        type: 'POST',
+                        global: false
+                    });
+                }
+                sendSessionHeartbeat();
+                setInterval(sendSessionHeartbeat, 60000);
+                </text>
+            }
         });
     </script>
 

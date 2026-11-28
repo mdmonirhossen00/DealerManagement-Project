@@ -5,6 +5,7 @@ using DealerManagement.Model.Common;
 using DealerManagement.Model.Entities;
 using DealerManagement.Model.KendoCommon;
 using DealerManagement.Service.Interfaces;
+using DealerManagement.UI.Helpers;
 
 namespace DealerManagement.UI.Controllers
 {
@@ -12,10 +13,12 @@ namespace DealerManagement.UI.Controllers
     public class SupplierController : Controller
     {
         private readonly ISupplierService _service;
+        private readonly IUserMonitoringService _monitoringService;
 
-        public SupplierController(ISupplierService service)
+        public SupplierController(ISupplierService service, IUserMonitoringService monitoringService)
         {
             _service = service;
+            _monitoringService = monitoringService;
         }
 
         public IActionResult Index()
@@ -67,14 +70,30 @@ namespace DealerManagement.UI.Controllers
                 });
             }
 
+            var ctx = ActivityLogHelper.GetUserContext(HttpContext);
             ResultModel<Supplier> result;
             if (model.Operation == "update")
             {
+                var oldObj = await _service.GetByIdAsync(model.SupplierID);
                 result = await _service.UpdateAsync(model);
+                if (result.Success)
+                {
+                    await _monitoringService.LogActivityAsync(
+                        ctx.UserId, ctx.UserName, "Update", "Supplier",
+                        model.SupplierID.ToString(), $"Updated supplier '{model.SupplierName}'",
+                        oldObj, model, ctx.IpAddress);
+                }
             }
             else
             {
                 result = await _service.InsertAsync(model);
+                if (result.Success)
+                {
+                    await _monitoringService.LogActivityAsync(
+                        ctx.UserId, ctx.UserName, "Insert", "Supplier",
+                        result.Data?.SupplierID.ToString(), $"Created supplier '{model.SupplierName}'",
+                        null, result.Data ?? model, ctx.IpAddress);
+                }
             }
 
             return Json(result);
@@ -83,7 +102,16 @@ namespace DealerManagement.UI.Controllers
         [HttpPost]
         public async Task<IActionResult> Delete(int id)
         {
+            var oldObj = await _service.GetByIdAsync(id);
             var result = await _service.DeleteAsync(id);
+            if (result.Success)
+            {
+                var ctx = ActivityLogHelper.GetUserContext(HttpContext);
+                await _monitoringService.LogActivityAsync(
+                    ctx.UserId, ctx.UserName, "Delete", "Supplier",
+                    id.ToString(), $"Deleted supplier ID {id}",
+                    oldObj, null, ctx.IpAddress);
+            }
             return Json(result);
         }
     }

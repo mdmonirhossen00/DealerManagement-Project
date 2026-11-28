@@ -6,6 +6,7 @@ using DealerManagement.Model.Common;
 using DealerManagement.Model.Entities;
 using DealerManagement.Model.KendoCommon;
 using DealerManagement.Service.Interfaces;
+using DealerManagement.UI.Helpers;
 
 namespace DealerManagement.UI.Controllers
 {
@@ -13,10 +14,12 @@ namespace DealerManagement.UI.Controllers
     public class RoleController : Controller
     {
         private readonly IRoleService _roleService;
+        private readonly IUserMonitoringService _monitoringService;
 
-        public RoleController(IRoleService roleService)
+        public RoleController(IRoleService roleService, IUserMonitoringService monitoringService)
         {
             _roleService = roleService;
+            _monitoringService = monitoringService;
         }
 
         public IActionResult Index()
@@ -70,15 +73,31 @@ namespace DealerManagement.UI.Controllers
             }
 
             string currentUserName = User.Identity?.Name ?? "System";
+            var ctx = ActivityLogHelper.GetUserContext(HttpContext);
             ResultModel<Role> result;
 
             if (model.Operation == "update")
             {
+                var oldRes = await _roleService.GetByIdAsync(model.Id);
                 result = await _roleService.UpdateAsync(model, currentUserName);
+                if (result.Success)
+                {
+                    await _monitoringService.LogActivityAsync(
+                        ctx.UserId, ctx.UserName, "Update", "Role",
+                        model.Id.ToString(), $"Updated role '{model.Name}'",
+                        oldRes.Data, model, ctx.IpAddress);
+                }
             }
             else
             {
                 result = await _roleService.InsertAsync(model, currentUserName);
+                if (result.Success)
+                {
+                    await _monitoringService.LogActivityAsync(
+                        ctx.UserId, ctx.UserName, "Insert", "Role",
+                        result.Data?.Id.ToString(), $"Created role '{model.Name}'",
+                        null, result.Data ?? model, ctx.IpAddress);
+                }
             }
 
             return Json(result);
@@ -87,7 +106,16 @@ namespace DealerManagement.UI.Controllers
         [HttpPost]
         public async Task<IActionResult> Delete(int id)
         {
+            var oldRes = await _roleService.GetByIdAsync(id);
             var result = await _roleService.DeleteAsync(id);
+            if (result.Success)
+            {
+                var ctx = ActivityLogHelper.GetUserContext(HttpContext);
+                await _monitoringService.LogActivityAsync(
+                    ctx.UserId, ctx.UserName, "Delete", "Role",
+                    id.ToString(), $"Deleted role ID {id}",
+                    oldRes.Data, null, ctx.IpAddress);
+            }
             return Json(result);
         }
     }

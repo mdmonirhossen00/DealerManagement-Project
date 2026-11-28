@@ -1,0 +1,134 @@
+@{
+    ViewData["Title"] = "Live Active Users";
+}
+
+<div class="content-header">
+    <div class="container-fluid">
+        <div class="row mb-2">
+            <div class="col-sm-6">
+                <h1 class="m-0 text-dark">
+                    <i class="fas fa-signal mr-2 text-success"></i> Live Active Users
+                </h1>
+            </div>
+            <div class="col-sm-6">
+                <ol class="breadcrumb float-sm-right">
+                    <li class="breadcrumb-item"><a href="/Home/Index">Home</a></li>
+                    <li class="breadcrumb-item active">Live Active Users</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid">
+    <div class="row mb-3">
+        <div class="col-md-4 col-sm-6">
+            <div class="info-box shadow-sm">
+                <span class="info-box-icon bg-success"><i class="fas fa-users"></i></span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Currently Online</span>
+                    <span class="info-box-number" id="onlineUsersCount">0</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8 col-sm-6 d-flex align-items-center justify-content-end">
+            <span class="text-muted mr-3 small">
+                <i class="fas fa-sync-alt fa-spin mr-1 text-primary"></i> Auto-refreshes every 15 seconds (inactive sessions auto-close after 3 min)
+            </span>
+            <button type="button" id="btnRefreshLive" class="btn btn-primary btn-sm">
+                <i class="fas fa-sync-alt mr-1"></i> Refresh Now
+            </button>
+        </div>
+    </div>
+
+    <div class="card card-outline card-success shadow-sm">
+        <div class="card-header">
+            <h3 class="card-title font-weight-bold">Active Logged-In Sessions</h3>
+        </div>
+        <div class="card-body">
+            <div id="liveUsersGrid"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var dataSource = new kendo.data.DataSource({
+                transport: {
+                    read: {
+                        url: "/UserMonitoring/GetLiveUsersData",
+                        type: "GET",
+                        dataType: "json",
+                        cache: false
+                    }
+                },
+                schema: {
+                    data: function (res) {
+                        $("#onlineUsersCount").text(res.totalCount || 0);
+                        return res.items || [];
+                    },
+                    total: "totalCount",
+                    model: {
+                        fields: {
+                            loginHistoryID: { type: "number" },
+                            userName: { type: "string" },
+                            fullName: { type: "string" },
+                            roleName: { type: "string" },
+                            loginTime: { type: "date" },
+                            lastActivityTime: { type: "date" },
+                            formattedDuration: { type: "string" },
+                            ipAddress: { type: "string" },
+                            browser: { type: "string" },
+                            device: { type: "string" }
+                        }
+                    }
+                },
+                pageSize: 20
+            });
+
+            $("#liveUsersGrid").kendoGrid({
+                dataSource: dataSource,
+                pageable: {
+                    refresh: true,
+                    pageSizes: [10, 20, 50, "all"]
+                },
+                sortable: true,
+                filterable: true,
+                columns: [
+                    {
+                        field: "userName",
+                        title: "Username",
+                        width: "140px",
+                        template: function (d) {
+                            return "<span class='badge badge-success mr-1'><i class='fas fa-circle fa-xs'></i></span> <strong>" + kendo.htmlEncode(d.userName) + "</strong>";
+                        }
+                    },
+                    { field: "fullName", title: "Full Name", width: "170px" },
+                    { field: "roleName", title: "Role", width: "110px" },
+                    { field: "loginTime", title: "Login Time", width: "165px", format: "{0:dd-MMM-yyyy hh:mm:ss tt}" },
+                    { field: "lastActivityTime", title: "Last Activity", width: "165px", format: "{0:dd-MMM-yyyy hh:mm:ss tt}" },
+                    {
+                        field: "formattedDuration",
+                        title: "Online Duration",
+                        width: "130px",
+                        template: function (d) {
+                            return "<span class='badge badge-info' style='font-size:12px;'>" + kendo.htmlEncode(d.formattedDuration) + "</span>";
+                        }
+                    },
+                    { field: "ipAddress", title: "IP Address", width: "130px" },
+                    { field: "browser", title: "Browser", width: "130px" },
+                    { field: "device", title: "Device", width: "130px" }
+                ]
+            });
+
+            $("#btnRefreshLive").on("click", function () {
+                dataSource.read();
+            });
+
+            setInterval(function () {
+                dataSource.read();
+            }, 15000);
+        });
+    </script>
+}

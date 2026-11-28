@@ -4,6 +4,7 @@ using DealerManagement.Repository.Repositories;
 using DealerManagement.Service.Interfaces;
 using DealerManagement.Service.Services;
 using DealerManagement.UI.Filters;
+using DealerManagement.UI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +13,8 @@ builder.Services.AddControllersWithViews(options =>
     {
         // Global Server-Side Menu Authorization Filter
         options.Filters.Add<MenuAuthorizeFilter>();
+        // Global Activity Audit Log Filter (fallback for all Insert/Update/Delete modules)
+        options.Filters.Add<ActivityLogFilter>();
     })
     .AddJsonOptions(options =>
     {
@@ -19,8 +22,9 @@ builder.Services.AddControllersWithViews(options =>
         options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
     });
 
-// Register Authorization Filter
+// Register Authorization & Activity Filters
 builder.Services.AddScoped<MenuAuthorizeFilter>();
+builder.Services.AddScoped<ActivityLogFilter>();
 
 // Register Repositories
 builder.Services.AddScoped<IUserRepository, UserRepository>();
@@ -52,6 +56,7 @@ builder.Services.AddScoped<IProductDamageRepository, ProductDamageRepository>();
 
 builder.Services.AddScoped<ICustomerFinancialRepository, CustomerFinancialRepository>();
 builder.Services.AddScoped<ISupplierFinancialRepository, SupplierFinancialRepository>();
+builder.Services.AddScoped<IUserMonitoringRepository, UserMonitoringRepository>();
 
 // Register Services
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -84,6 +89,10 @@ builder.Services.AddScoped<IProductDamageService, ProductDamageService>();
 
 builder.Services.AddScoped<ICustomerFinancialService, CustomerFinancialService>();
 builder.Services.AddScoped<ISupplierFinancialService, SupplierFinancialService>();
+builder.Services.AddScoped<IUserMonitoringService, UserMonitoringService>();
+
+// Background service to detect inactive/disconnected user sessions
+builder.Services.AddHostedService<SessionTimeoutBackgroundService>();
 
 // Configure Cookie Authentication
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -137,6 +146,9 @@ using (var scope = app.Services.CreateScope())
 
         var userRepo = scope.ServiceProvider.GetRequiredService<IUserRepository>();
         await userRepo.EnsureProfilePictureColumnExistsAsync();
+
+        var monitoringRepo = scope.ServiceProvider.GetRequiredService<IUserMonitoringRepository>();
+        await monitoringRepo.EnsureTablesExistAsync();
     }
     catch (Exception ex)
     {

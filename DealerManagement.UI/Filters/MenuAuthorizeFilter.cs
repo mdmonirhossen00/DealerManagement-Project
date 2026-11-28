@@ -21,7 +21,7 @@ namespace DealerManagement.UI.Filters
 
         private static readonly HashSet<string> AdminOnlyControllers = new(StringComparer.OrdinalIgnoreCase)
         {
-            "User", "Role", "RoleMenu"
+            "User", "Role", "RoleMenu", "UserMonitoring"
         };
 
         private readonly IRoleMenuService _roleMenuService;
@@ -61,8 +61,10 @@ namespace DealerManagement.UI.Filters
             string controllerName = actionDescriptor.ControllerName;
             string actionName = actionDescriptor.ActionName;
 
-            // 3. System controllers are accessible to all authenticated users
-            if (SystemControllers.Contains(controllerName))
+            // 3. System controllers and UserMonitoring Heartbeat are accessible to all authenticated users
+            if (SystemControllers.Contains(controllerName) ||
+                (controllerName.Equals("UserMonitoring", StringComparison.OrdinalIgnoreCase) &&
+                 actionName.Equals("Heartbeat", StringComparison.OrdinalIgnoreCase)))
             {
                 await next();
                 return;

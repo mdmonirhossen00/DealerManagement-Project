@@ -33,6 +33,8 @@ namespace DealerManagement.Repository.Repositories
                 }
             }
 
+            await EnsureMonitoringMenusExistAsync(conn);
+
             const string sql = @"
                 SELECT 
                     M.Id,
@@ -333,7 +335,11 @@ namespace DealerManagement.Repository.Repositories
                     // 7. Administration
                     ("User Management", "User", "Index", "/User/Index", "fas fa-users-cog", adminId, 1, "Admin"),
                     ("Role Management", "Role", "Index", "/Role/Index", "fas fa-user-shield", adminId, 2, "Admin"),
-                    ("Role Menu Permission", "RoleMenu", "Index", "/RoleMenu/Index", "fas fa-shield-alt", adminId, 3, "Admin")
+                    ("Role Menu Permission", "RoleMenu", "Index", "/RoleMenu/Index", "fas fa-shield-alt", adminId, 3, "Admin"),
+                    ("Live Active Users", "UserMonitoring", "LiveUsers", "/UserMonitoring/LiveUsers", "fas fa-signal", adminId, 4, "Admin"),
+                    ("Login History", "UserMonitoring", "LoginHistory", "/UserMonitoring/LoginHistory", "fas fa-history", adminId, 5, "Admin"),
+                    ("User Activity Logs", "UserMonitoring", "ActivityLogs", "/UserMonitoring/ActivityLogs", "fas fa-clipboard-check", adminId, 6, "Admin"),
+                    ("User Stay Time", "UserMonitoring", "StayTime", "/UserMonitoring/StayTime", "fas fa-clock", adminId, 7, "Admin")
                 };
 
                 foreach (var child in children)
@@ -358,6 +364,54 @@ namespace DealerManagement.Repository.Repositories
             {
                 await transaction.RollbackAsync();
                 throw;
+            }
+        }
+
+        private static async Task EnsureMonitoringMenusExistAsync(SqlConnection conn)
+        {
+            const string findAdminSql = "SELECT TOP 1 Id FROM dbo.Menu WHERE ParentId = 0 AND (Name = 'Administration' OR Module = 'Admin')";
+            int adminId;
+            using (var cmd = conn.CreateCommand())
+            {
+                cmd.CommandText = findAdminSql;
+                var res = await cmd.ExecuteScalarAsync();
+                if (res == null || res == DBNull.Value) return;
+                adminId = Convert.ToInt32(res);
+            }
+
+            var monitoringMenus = new (string Name, string Controller, string Action, string Url, string IconClass, int DisplayOrder)[]
+            {
+                ("Live Active Users", "UserMonitoring", "LiveUsers", "/UserMonitoring/LiveUsers", "fas fa-signal", 4),
+                ("Login History", "UserMonitoring", "LoginHistory", "/UserMonitoring/LoginHistory", "fas fa-history", 5),
+                ("User Activity Logs", "UserMonitoring", "ActivityLogs", "/UserMonitoring/ActivityLogs", "fas fa-clipboard-check", 6),
+                ("User Stay Time", "UserMonitoring", "StayTime", "/UserMonitoring/StayTime", "fas fa-clock", 7)
+            };
+
+            const string existsSql = "SELECT COUNT(1) FROM dbo.Menu WHERE Controller = @Controller AND Action = @Action";
+            const string insertSql = @"
+                INSERT INTO dbo.Menu (Name, Controller, Action, Url, IconClass, ParentId, SubParentId, SubChildId, DisplayOrder, Module, IsActive, CreatedAt)
+                VALUES (@Name, @Controller, @Action, @Url, @IconClass, @ParentId, 0, 0, @DisplayOrder, 'Admin', 1, SYSDATETIME());";
+
+            foreach (var m in monitoringMenus)
+            {
+                using var checkCmd = conn.CreateCommand();
+                checkCmd.CommandText = existsSql;
+                checkCmd.Parameters.AddWithValue("@Controller", m.Controller);
+                checkCmd.Parameters.AddWithValue("@Action", m.Action);
+                int exists = Convert.ToInt32(await checkCmd.ExecuteScalarAsync() ?? 0);
+                if (exists == 0)
+                {
+                    using var insCmd = conn.CreateCommand();
+                    insCmd.CommandText = insertSql;
+                    insCmd.Parameters.AddWithValue("@Name", m.Name);
+                    insCmd.Parameters.AddWithValue("@Controller", m.Controller);
+                    insCmd.Parameters.AddWithValue("@Action", m.Action);
+                    insCmd.Parameters.AddWithValue("@Url", m.Url);
+                    insCmd.Parameters.AddWithValue("@IconClass", m.IconClass);
+                    insCmd.Parameters.AddWithValue("@ParentId", adminId);
+                    insCmd.Parameters.AddWithValue("@DisplayOrder", m.DisplayOrder);
+                    await insCmd.ExecuteNonQueryAsync();
+                }
             }
         }
 
