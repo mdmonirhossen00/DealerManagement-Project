@@ -109,21 +109,11 @@
 
 .button.sslSave {
     background-color: green;
-    background-image: url('ButtonsIcons/icons8-save-30.png');
-    background-repeat: no-repeat;
-    background-position: left 10px center;
-    background-size: 20px;
-    padding-left: 30px;
     color: white;
 }
 
 .button.sslUpdate {
     background-color: green;
-    background-image: url('ButtonsIcons/icons8-update-file-24.png');
-    background-repeat: no-repeat;
-    background-position: left 10px center;
-    background-size: 20px;
-    padding-left: 30px;
     margin-right: 5px;
     color: white;
 }
