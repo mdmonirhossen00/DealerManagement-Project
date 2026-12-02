@@ -1,4 +1,4 @@
-﻿.button {
+.button {
     font-size: 1.25rem;
     line-height: 1.5;
     border-radius: 0.3rem;
@@ -161,13 +161,7 @@
 }
 
 .button.addNewButton {
-    color: #f8f9fa;
-    background-image: url('ButtonsIcons/icons8-plus-30 (1).png');
     background-color: #17a2b8 !important;
-    background-repeat: no-repeat;
-    background-position: left 10px center;
-    background-size: 20px;
-    padding-left: 30px;
     color: white;
     margin-right: 2px;
 }
