@@ -21,23 +21,42 @@ namespace DealerManagement.Service.Services
         public Task<CustomerDeliveryMaster?> GetByIdWithDetailsAsync(long id) => _repository.GetByIdWithDetailsAsync(id);
         public Task<(List<CustomerDeliveryMaster> Items, int TotalCount)> GetGridDataAsync(GridOptions options) => _repository.GetGridDataAsync(options);
 
+        private static string? ValidateDelivery(CustomerDeliveryMaster master, bool isUpdate)
+        {
+            if (isUpdate && master.CustomerDeliveryID <= 0)
+                return "Invalid Delivery ID.";
+            if (string.IsNullOrWhiteSpace(master.DeliveryNo))
+                return "Delivery No is required.";
+            if (master.CustomerID <= 0)
+                return "Customer / Dealer is required.";
+            if (master.DeliveryDate == default)
+                return "Delivery Date is required.";
+            if (master.DetailsList == null || master.DetailsList.Count == 0)
+                return "At least one item line is required in Delivery Challan.";
+
+            var seenProducts = new HashSet<int>();
+            foreach (var item in master.DetailsList)
+            {
+                if (item.ProductID <= 0)
+                    return "Valid product is required for each line.";
+                if (!seenProducts.Add(item.ProductID))
+                    return "Duplicate product lines are not allowed in the same delivery.";
+                if (item.Quantity <= 0)
+                    return "Quantity must be greater than zero.";
+                if (item.UnitPrice < 0)
+                    return "Unit Price cannot be negative.";
+            }
+            return null;
+        }
+
         public async Task<ResultModel<CustomerDeliveryMaster>> InsertAsync(CustomerDeliveryMaster master)
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(master.DeliveryNo))
+                var err = ValidateDelivery(master, false);
+                if (err != null)
                 {
-                    return new ResultModel<CustomerDeliveryMaster> { Status = Status.Fail, Message = "Delivery No is required." };
-                }
-
-                if (master.CustomerID <= 0)
-                {
-                    return new ResultModel<CustomerDeliveryMaster> { Status = Status.Fail, Message = "Customer / Dealer is required." };
-                }
-
-                if (master.DetailsList == null || master.DetailsList.Count == 0)
-                {
-                    return new ResultModel<CustomerDeliveryMaster> { Status = Status.Fail, Message = "At least one item line is required in Delivery Challan." };
+                    return new ResultModel<CustomerDeliveryMaster> { Status = Status.Fail, Message = err };
                 }
 
                 if (await _repository.ExistsByNoAsync(master.DeliveryNo))
@@ -65,19 +84,10 @@ namespace DealerManagement.Service.Services
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(master.DeliveryNo))
+                var err = ValidateDelivery(master, true);
+                if (err != null)
                 {
-                    return new ResultModel<CustomerDeliveryMaster> { Status = Status.Fail, Message = "Delivery No is required." };
-                }
-
-                if (master.CustomerID <= 0)
-                {
-                    return new ResultModel<CustomerDeliveryMaster> { Status = Status.Fail, Message = "Customer / Dealer is required." };
-                }
-
-                if (master.DetailsList == null || master.DetailsList.Count == 0)
-                {
-                    return new ResultModel<CustomerDeliveryMaster> { Status = Status.Fail, Message = "At least one item line is required in Delivery Challan." };
+                    return new ResultModel<CustomerDeliveryMaster> { Status = Status.Fail, Message = err };
                 }
 
                 if (await _repository.ExistsByNoAsync(master.DeliveryNo, master.CustomerDeliveryID))

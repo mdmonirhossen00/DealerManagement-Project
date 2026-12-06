@@ -248,7 +248,15 @@
                     return;
                 }
 
+                var ordDate = $('#OrderDate').val();
+                var expDate = $('#ExpectedDate').val();
+                if (ordDate && expDate && expDate < ordDate) {
+                    toastr.error("Expected Date cannot be earlier than Order Date.");
+                    return;
+                }
+
                 var details = [];
+                var seenProducts = {};
                 var isValid = true;
 
                 $('#tblPODetailsBody tr').each(function () {
@@ -265,8 +273,27 @@
                         return false;
                     }
 
+                    if (seenProducts[prodId]) {
+                        toastr.error("Duplicate product lines are not allowed in the same purchase order.");
+                        isValid = false;
+                        return false;
+                    }
+                    seenProducts[prodId] = true;
+
                     if (qty <= 0) {
                         toastr.error("Quantity must be greater than zero for all rows.");
+                        isValid = false;
+                        return false;
+                    }
+
+                    if (price < 0 || disc < 0 || tax < 0) {
+                        toastr.error("Unit Price, Discount, and Tax cannot be negative.");
+                        isValid = false;
+                        return false;
+                    }
+
+                    if (disc > (qty * price) + tax) {
+                        toastr.error("Discount cannot exceed line subtotal plus tax.");
                         isValid = false;
                         return false;
                     }

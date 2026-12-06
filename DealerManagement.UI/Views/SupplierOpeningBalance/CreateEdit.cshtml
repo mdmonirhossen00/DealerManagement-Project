@@ -49,8 +49,15 @@
                 <div class="row">
                     <div class="col-md-4 form-group">
                         <label>Supplier <span class="text-danger">*</span></label>
-                        <select id="SupplierID" name="SupplierID" class="form-control form-control-sm" data-selected="@Model.SupplierID" required>
+                        <select id="SupplierID" name="SupplierID" class="form-control form-control-sm" required>
                             <option value="">----- Select Supplier -----</option>
+                            @if (ViewBag.Suppliers != null)
+                            {
+                                foreach (var s in (List<DealerManagement.Model.Common.DropdownModel>)ViewBag.Suppliers)
+                                {
+                                    <option value="@s.Name" selected="@(Model.SupplierID.ToString() == s.Name)">@s.Value</option>
+                                }
+                            }
                         </select>
                         @Html.ValidationMessageFor(m => m.SupplierID, "", new { @class = "text-danger" })
                     </div>
@@ -79,15 +86,8 @@
 </form>
 
 @section Scripts {
-    <script src="~/js/CommonComboLoader.js"></script>
     <script>
         $(document).ready(function () {
-            LoadCombo("SupplierID", '/Common/GetSuppliers');
-            var selSupp = $('#SupplierID').attr('data-selected');
-            if (selSupp && selSupp > 0) {
-                $('#SupplierID').val(selSupp);
-            }
-
             $('#btnSaveOpening').click(function () {
                 var form = $('#frmOpening');
                 if (!form[0].checkValidity()) {
@@ -95,14 +95,26 @@
                     return;
                 }
 
+                var ddlSupplier = document.getElementById('SupplierID');
+                var rawSupplierVal = ddlSupplier ? ddlSupplier.value : '';
+                var supplierId = parseInt(rawSupplierVal, 10);
+                if (isNaN(supplierId) || supplierId <= 0) {
+                    toastr.error("Please select a valid Supplier. (Selected value: '" + rawSupplierVal + "')");
+                    $('#SupplierID').focus();
+                    return;
+                }
+
                 var model = {
-                    SupplierOpeningBalanceID: parseInt($('#SupplierOpeningBalanceID').val()) || 0,
-                    SupplierID: parseInt($('#SupplierID').val()),
+                    SupplierOpeningBalanceID: parseInt($('#SupplierOpeningBalanceID').val(), 10) || 0,
+                    SupplierID: supplierId,
                     OpeningDate: $('#OpeningDate').val(),
                     BalanceAmount: parseFloat($('#BalanceAmount').val()) || 0,
                     Remarks: $('#Remarks').val(),
                     Operation: $('#Operation').val()
                 };
+
+                var $btn = $(this);
+                $btn.prop('disabled', true);
 
                 $.ajax({
                     url: '/SupplierOpeningBalance/CreateEdit',
@@ -110,6 +122,7 @@
                     contentType: 'application/json',
                     data: JSON.stringify(model),
                     success: function (res) {
+                        $btn.prop('disabled', false);
                         if (res.status === "Success" || res.status === 200 || res.status === "200") {
                             toastr.success(res.message);
                             if ($('#Operation').val() === 'add' && res.data) {
@@ -122,6 +135,7 @@
                         }
                     },
                     error: function () {
+                        $btn.prop('disabled', false);
                         toastr.error("An error occurred while saving.");
                     }
                 });

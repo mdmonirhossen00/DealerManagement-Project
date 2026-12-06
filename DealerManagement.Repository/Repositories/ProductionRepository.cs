@@ -76,13 +76,9 @@ namespace DealerManagement.Repository.Repositories
                     ISNULL((SELECT SUM(pd.Quantity) FROM dbo.ProductionDetails pd WHERE pd.ProductionID = pm.ProductionID), 0) AS TotalQuantity
                 FROM dbo.ProductionMaster pm";
 
-            string countQuery = @"SELECT COUNT(1) FROM dbo.ProductionMaster pm";
-
             string filterCondition = options.filter != null ? GridQueryBuilder<ProductionMaster>.FilterCondition(options.filter) : "";
-            if (!string.IsNullOrEmpty(filterCondition))
-            {
-                countQuery += " WHERE " + filterCondition;
-            }
+            string countQuery = $"SELECT COUNT(1) FROM ({baseQuery}) T" +
+                                (string.IsNullOrEmpty(filterCondition) ? "" : " WHERE " + filterCondition);
 
             string pagedSql = GridQueryBuilder<ProductionMaster>.Query(options, baseQuery, "pm.ProductionID DESC");
 
@@ -185,7 +181,8 @@ namespace DealerManagement.Repository.Repositories
                     SET ProductionNo = @ProductionNo,
                         ProductionDate = @ProductionDate,
                         Remarks = @Remarks,
-                        Status = @Status
+                        Status = @Status,
+                        CreatedBy = @CreatedBy
                     WHERE ProductionID = @ProductionID";
 
                 using (var cmd = conn.CreateCommand())
@@ -196,9 +193,15 @@ namespace DealerManagement.Repository.Repositories
                     cmd.Parameters.Add("@ProductionDate", SqlDbType.Date).Value = master.ProductionDate;
                     cmd.Parameters.Add("@Remarks", SqlDbType.NVarChar, 500).Value = (object?)master.Remarks ?? DBNull.Value;
                     cmd.Parameters.Add("@Status", SqlDbType.NVarChar, 20).Value = master.Status;
+                    cmd.Parameters.Add("@CreatedBy", SqlDbType.NVarChar, 100).Value = (object?)master.CreatedBy ?? DBNull.Value;
                     cmd.Parameters.Add("@ProductionID", SqlDbType.BigInt).Value = master.ProductionID;
 
-                    await cmd.ExecuteNonQueryAsync();
+                    int rows = await cmd.ExecuteNonQueryAsync();
+                    if (rows == 0)
+                    {
+                        await transaction.RollbackAsync();
+                        return false;
+                    }
                 }
 
                 const string deleteDetailsSql = "DELETE FROM dbo.ProductionDetails WHERE ProductionID = @ProductionID";

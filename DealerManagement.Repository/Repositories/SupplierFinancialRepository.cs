@@ -49,16 +49,9 @@ namespace DealerManagement.Repository.Repositories
                 FROM dbo.SupplierDeposit sd
                 INNER JOIN dbo.Supplier s ON sd.SupplierID = s.SupplierID";
 
-            string countQuery = @"
-                SELECT COUNT(1) 
-                FROM dbo.SupplierDeposit sd
-                INNER JOIN dbo.Supplier s ON sd.SupplierID = s.SupplierID";
-
             string filterCondition = options.filter != null ? GridQueryBuilder<SupplierDeposit>.FilterCondition(options.filter) : "";
-            if (!string.IsNullOrEmpty(filterCondition))
-            {
-                countQuery += " WHERE " + filterCondition;
-            }
+            string countQuery = $"SELECT COUNT(1) FROM ({baseQuery}) T" +
+                                (string.IsNullOrEmpty(filterCondition) ? "" : " WHERE " + filterCondition);
 
             string pagedSql = GridQueryBuilder<SupplierDeposit>.Query(options, baseQuery, "sd.SupplierDepositID DESC");
 
@@ -202,16 +195,9 @@ namespace DealerManagement.Repository.Repositories
                 FROM dbo.SupplierCommission sc
                 INNER JOIN dbo.Supplier s ON sc.SupplierID = s.SupplierID";
 
-            string countQuery = @"
-                SELECT COUNT(1) 
-                FROM dbo.SupplierCommission sc
-                INNER JOIN dbo.Supplier s ON sc.SupplierID = s.SupplierID";
-
             string filterCondition = options.filter != null ? GridQueryBuilder<SupplierCommission>.FilterCondition(options.filter) : "";
-            if (!string.IsNullOrEmpty(filterCondition))
-            {
-                countQuery += " WHERE " + filterCondition;
-            }
+            string countQuery = $"SELECT COUNT(1) FROM ({baseQuery}) T" +
+                                (string.IsNullOrEmpty(filterCondition) ? "" : " WHERE " + filterCondition);
 
             string pagedSql = GridQueryBuilder<SupplierCommission>.Query(options, baseQuery, "sc.SupplierCommissionID DESC");
 
@@ -349,16 +335,9 @@ namespace DealerManagement.Repository.Repositories
                 FROM dbo.SupplierOpeningBalance sob
                 INNER JOIN dbo.Supplier s ON sob.SupplierID = s.SupplierID";
 
-            string countQuery = @"
-                SELECT COUNT(1) 
-                FROM dbo.SupplierOpeningBalance sob
-                INNER JOIN dbo.Supplier s ON sob.SupplierID = s.SupplierID";
-
             string filterCondition = options.filter != null ? GridQueryBuilder<SupplierOpeningBalance>.FilterCondition(options.filter) : "";
-            if (!string.IsNullOrEmpty(filterCondition))
-            {
-                countQuery += " WHERE " + filterCondition;
-            }
+            string countQuery = $"SELECT COUNT(1) FROM ({baseQuery}) T" +
+                                (string.IsNullOrEmpty(filterCondition) ? "" : " WHERE " + filterCondition);
 
             string pagedSql = GridQueryBuilder<SupplierOpeningBalance>.Query(options, baseQuery, "sob.SupplierOpeningBalanceID DESC");
 

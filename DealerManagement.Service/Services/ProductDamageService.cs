@@ -28,38 +28,41 @@ namespace DealerManagement.Service.Services
             return await _repo.GetGridDataAsync(options);
         }
 
-        public async Task<ResultModel<ProductDamageMaster>> InsertAsync(ProductDamageMaster master)
+        private static string? ValidateDamage(ProductDamageMaster master, bool isUpdate)
         {
-            var result = new ResultModel<ProductDamageMaster>();
-
+            if (isUpdate && master.ProductDamageMasterID <= 0)
+                return "Invalid Report ID.";
             if (string.IsNullOrWhiteSpace(master.DamageReportNo))
-            {
-                result.Success = false;
-                result.Message = "Report Number is required.";
-                return result;
-            }
-
+                return "Report Number is required.";
+            if (master.ReportDate == default)
+                return "Report Date is required.";
             if (master.DetailsList == null || master.DetailsList.Count == 0)
-            {
-                result.Success = false;
-                result.Message = "Please add at least one damaged/broken/missing item.";
-                return result;
-            }
+                return "Please add at least one damaged/broken/missing item.";
 
+            var seenProducts = new HashSet<int>();
             foreach (var item in master.DetailsList)
             {
                 if (item.ProductID <= 0)
-                {
-                    result.Success = false;
-                    result.Message = "Valid product is required for each line.";
-                    return result;
-                }
+                    return "Valid product is required for each line.";
+                if (!seenProducts.Add(item.ProductID))
+                    return "Duplicate product lines are not allowed in the same report.";
                 if (item.Quantity <= 0)
-                {
-                    result.Success = false;
-                    result.Message = "Quantity must be greater than zero.";
-                    return result;
-                }
+                    return "Quantity must be greater than zero.";
+                if (item.EstimatedLoss < 0)
+                    return "Estimated Loss cannot be negative.";
+            }
+            return null;
+        }
+
+        public async Task<ResultModel<ProductDamageMaster>> InsertAsync(ProductDamageMaster master)
+        {
+            var result = new ResultModel<ProductDamageMaster>();
+            var err = ValidateDamage(master, false);
+            if (err != null)
+            {
+                result.Success = false;
+                result.Message = err;
+                return result;
             }
 
             if (await _repo.ExistsByNoAsync(master.DamageReportNo))
@@ -89,42 +92,12 @@ namespace DealerManagement.Service.Services
         public async Task<ResultModel<ProductDamageMaster>> UpdateAsync(ProductDamageMaster master)
         {
             var result = new ResultModel<ProductDamageMaster>();
-
-            if (master.ProductDamageMasterID <= 0)
+            var err = ValidateDamage(master, true);
+            if (err != null)
             {
                 result.Success = false;
-                result.Message = "Invalid Report ID.";
+                result.Message = err;
                 return result;
-            }
-
-            if (string.IsNullOrWhiteSpace(master.DamageReportNo))
-            {
-                result.Success = false;
-                result.Message = "Report Number is required.";
-                return result;
-            }
-
-            if (master.DetailsList == null || master.DetailsList.Count == 0)
-            {
-                result.Success = false;
-                result.Message = "Please add at least one damaged/broken/missing item.";
-                return result;
-            }
-
-            foreach (var item in master.DetailsList)
-            {
-                if (item.ProductID <= 0)
-                {
-                    result.Success = false;
-                    result.Message = "Valid product is required for each line.";
-                    return result;
-                }
-                if (item.Quantity <= 0)
-                {
-                    result.Success = false;
-                    result.Message = "Quantity must be greater than zero.";
-                    return result;
-                }
             }
 
             if (await _repo.ExistsByNoAsync(master.DamageReportNo, master.ProductDamageMasterID))

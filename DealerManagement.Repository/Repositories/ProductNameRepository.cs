@@ -64,13 +64,9 @@ namespace DealerManagement.Repository.Repositories
                 FROM dbo.ProductName pn
                 LEFT JOIN dbo.ProductCategory pc ON pn.ProductCategoryID = pc.ProductCategoryID";
 
-            string countQuery = "SELECT COUNT(1) FROM dbo.ProductName pn LEFT JOIN dbo.ProductCategory pc ON pn.ProductCategoryID = pc.ProductCategoryID";
-
             string filterCondition = options.filter != null ? GridQueryBuilder<ProductName>.FilterCondition(options.filter) : "";
-            if (!string.IsNullOrEmpty(filterCondition))
-            {
-                countQuery += " WHERE " + filterCondition;
-            }
+            string countQuery = $"SELECT COUNT(1) FROM ({baseQuery}) T" +
+                                (string.IsNullOrEmpty(filterCondition) ? "" : " WHERE " + filterCondition);
 
             string pagedSql = GridQueryBuilder<ProductName>.Query(options, baseQuery, "ProductNameID DESC");
 

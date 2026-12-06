@@ -82,17 +82,9 @@ namespace DealerManagement.Repository.Repositories
                 INNER JOIN dbo.Customer c ON cdm.CustomerID = c.CustomerID
                 LEFT JOIN dbo.CustomerOrderMaster com ON cdm.CustomerOrderID = com.CustomerOrderID";
 
-            string countQuery = @"
-                SELECT COUNT(1) 
-                FROM dbo.CustomerDeliveryMaster cdm
-                INNER JOIN dbo.Customer c ON cdm.CustomerID = c.CustomerID
-                LEFT JOIN dbo.CustomerOrderMaster com ON cdm.CustomerOrderID = com.CustomerOrderID";
-
             string filterCondition = options.filter != null ? GridQueryBuilder<CustomerDeliveryMaster>.FilterCondition(options.filter) : "";
-            if (!string.IsNullOrEmpty(filterCondition))
-            {
-                countQuery += " WHERE " + filterCondition;
-            }
+            string countQuery = $"SELECT COUNT(1) FROM ({baseQuery}) T" +
+                                (string.IsNullOrEmpty(filterCondition) ? "" : " WHERE " + filterCondition);
 
             string pagedSql = GridQueryBuilder<CustomerDeliveryMaster>.Query(options, baseQuery, "cdm.CustomerDeliveryID DESC");
 
@@ -223,7 +215,12 @@ namespace DealerManagement.Repository.Repositories
                     cmd.Parameters.Add("@Status", SqlDbType.NVarChar, 20).Value = master.Status;
                     cmd.Parameters.Add("@CustomerDeliveryID", SqlDbType.BigInt).Value = master.CustomerDeliveryID;
 
-                    await cmd.ExecuteNonQueryAsync();
+                    int rows = await cmd.ExecuteNonQueryAsync();
+                    if (rows == 0)
+                    {
+                        await transaction.RollbackAsync();
+                        return false;
+                    }
                 }
 
                 const string deleteDetailsSql = "DELETE FROM dbo.CustomerDeliveryDetails WHERE CustomerDeliveryID = @CustomerDeliveryID";

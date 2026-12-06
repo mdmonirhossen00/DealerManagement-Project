@@ -88,20 +88,9 @@ namespace DealerManagement.Repository.Repositories
                 LEFT JOIN dbo.ProductColor pcol ON p.ProductColorID = pcol.ProductColorID
                 LEFT JOIN dbo.ProductGrade pg ON p.ProductGradeID = pg.ProductGradeID";
 
-            string countQuery = @"
-                SELECT COUNT(1) 
-                FROM dbo.ProductSetup p
-                INNER JOIN dbo.ProductName pn ON p.ProductNameID = pn.ProductNameID
-                INNER JOIN dbo.ProductCategory pc ON pn.ProductCategoryID = pc.ProductCategoryID
-                LEFT JOIN dbo.ProductSize ps ON p.ProductSizeID = ps.ProductSizeID
-                LEFT JOIN dbo.ProductColor pcol ON p.ProductColorID = pcol.ProductColorID
-                LEFT JOIN dbo.ProductGrade pg ON p.ProductGradeID = pg.ProductGradeID";
-
             string filterCondition = options.filter != null ? GridQueryBuilder<ProductSetup>.FilterCondition(options.filter) : "";
-            if (!string.IsNullOrEmpty(filterCondition))
-            {
-                countQuery += " WHERE " + filterCondition;
-            }
+            string countQuery = $"SELECT COUNT(1) FROM ({baseQuery}) T" +
+                                (string.IsNullOrEmpty(filterCondition) ? "" : " WHERE " + filterCondition);
 
             string pagedSql = GridQueryBuilder<ProductSetup>.Query(options, baseQuery, "p.ProductID DESC");
 

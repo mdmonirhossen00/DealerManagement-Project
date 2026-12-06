@@ -73,17 +73,9 @@ namespace DealerManagement.Repository.Repositories
                 INNER JOIN dbo.ProductSetup p ON pr.ProductID = p.ProductID
                 INNER JOIN dbo.ProductName pn ON p.ProductNameID = pn.ProductNameID";
 
-            string countQuery = @"
-                SELECT COUNT(1) 
-                FROM dbo.PriceSetup pr
-                INNER JOIN dbo.ProductSetup p ON pr.ProductID = p.ProductID
-                INNER JOIN dbo.ProductName pn ON p.ProductNameID = pn.ProductNameID";
-
             string filterCondition = options.filter != null ? GridQueryBuilder<PriceSetup>.FilterCondition(options.filter) : "";
-            if (!string.IsNullOrEmpty(filterCondition))
-            {
-                countQuery += " WHERE " + filterCondition;
-            }
+            string countQuery = $"SELECT COUNT(1) FROM ({baseQuery}) T" +
+                                (string.IsNullOrEmpty(filterCondition) ? "" : " WHERE " + filterCondition);
 
             string pagedSql = GridQueryBuilder<PriceSetup>.Query(options, baseQuery, "pr.PriceSetupID DESC");
 

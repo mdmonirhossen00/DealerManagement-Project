@@ -353,7 +353,7 @@
             });
           
             // Load Dynamic Sidebar Menu (scoped to authenticated user)
-            const SIDEBAR_CACHE_VERSION = "v3";
+            const SIDEBAR_CACHE_VERSION = "v4";
             let currentUserId = '@User.FindFirst(ClaimTypes.NameIdentifier)?.Value';
             let cachedUserId = sessionStorage.getItem("sidebarUserId");
             let cachedVersion = sessionStorage.getItem("sidebarVersion");

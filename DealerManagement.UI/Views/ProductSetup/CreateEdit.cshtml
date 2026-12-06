@@ -98,7 +98,7 @@
 
                     <div class="col-md-4 form-group">
                         @Html.LabelFor(m => m.ReorderLevel)
-                        @Html.TextBoxFor(m => m.ReorderLevel, new { @class = "form-control", type = "number", step = "any" })
+                        @Html.TextBoxFor(m => m.ReorderLevel, new { @class = "form-control", type = "number", step = "any", min = "0" })
                     </div>
                 </div>
 

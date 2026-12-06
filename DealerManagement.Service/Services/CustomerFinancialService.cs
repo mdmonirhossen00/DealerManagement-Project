@@ -72,6 +72,11 @@ namespace DealerManagement.Service.Services
                     result.Data = model;
                 }
             }
+            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
+            {
+                result.Success = false;
+                result.Message = $"Deposit No '{model.DepositNo}' already exists.";
+            }
             catch (Exception ex)
             {
                 result.Success = false;
@@ -122,10 +127,10 @@ namespace DealerManagement.Service.Services
                 return result;
             }
 
-            if (model.CommissionAmount < 0)
+            if (model.CommissionAmount <= 0)
             {
                 result.Success = false;
-                result.Message = "Commission amount must be non-negative.";
+                result.Message = "Commission amount must be greater than zero.";
                 return result;
             }
 
@@ -194,6 +199,13 @@ namespace DealerManagement.Service.Services
             {
                 result.Success = false;
                 result.Message = "Customer / Dealer is required.";
+                return result;
+            }
+
+            if (model.BalanceAmount < 0)
+            {
+                result.Success = false;
+                result.Message = "Opening Balance cannot be negative.";
                 return result;
             }
 

@@ -68,14 +68,14 @@
     }
 </style>
 
-@if (ViewBag.ShouldRenderMenu == true && Model != null && Model.Any())
+@if (ViewBag.ShouldRenderMenu == true && Model?.Any() == true)
 {
     var menuList = Model ?? new List<DealerManagement.Model.Entities.Menu>();
     <div class="leftSidebar">
         <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
-            @foreach (var menuItem in menuList.Where(m => m.ParentId == 0).OrderBy(m => m.DisplayOrder))
+            @foreach (var menuItem in menuList.Where(m => m.ParentId == 0).OrderBy(m => m.OrderLevel).ThenBy(m => m.DisplayOrder))
             {
-                var children = menuList.Where(m => m.ParentId == menuItem.Id).OrderBy(m => m.DisplayOrder).ToList();
+                var children = menuList.Where(m => m.ParentId == menuItem.Id).OrderBy(m => m.OrderLevel).ThenBy(m => m.DisplayOrder).ToList();
                 var hasSubmenu = children.Any();
 
                 // If parent has no URL and no children are authorized for this user, do not render empty header

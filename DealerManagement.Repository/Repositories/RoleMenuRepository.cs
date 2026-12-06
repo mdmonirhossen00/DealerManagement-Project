@@ -144,9 +144,9 @@ namespace DealerManagement.Repository.Repositories
 
             // Check if user is Admin or has active role
             const string userRoleSql = @"
-                SELECT TOP 1 u.RoleID, r.Name AS RoleName
+                SELECT TOP 1 r.Id AS RoleID, r.Name AS RoleName
                 FROM dbo.Users u
-                LEFT JOIN dbo.Role r ON u.RoleID = r.Id
+                LEFT JOIN dbo.Role r ON u.RoleID = r.Id AND r.IsActive = 1
                 WHERE u.UserID = @UserID AND u.IsActive = 1";
 
             int? roleId = null;
@@ -195,13 +195,13 @@ namespace DealerManagement.Repository.Repositories
                     SELECT 
                         m.Id, m.Name, m.Controller, m.Action, m.Url, m.IconClass,
                         m.ParentId, m.SubParentId, m.SubChildId, m.DisplayOrder, m.Module, m.IsActive, m.CreatedAt,
+                        ISNULL(m.OrderLevel, m.DisplayOrder) AS OrderLevel,
                         (SELECT COUNT(1) FROM dbo.Menu c WHERE c.ParentId = m.Id AND c.IsActive = 1) AS TotalChild,
                         0 AS TotalSubChild
                     FROM dbo.Menu m
                     WHERE m.IsActive = 1
                     ORDER BY 
-                        CASE WHEN m.ParentId = 0 THEN m.Id ELSE m.ParentId END ASC,
-                        CASE WHEN m.ParentId = 0 THEN 0 ELSE 1 END ASC,
+                        ISNULL(m.OrderLevel, m.DisplayOrder) ASC,
                         m.DisplayOrder ASC";
 
                 var allMenus = new List<Menu>();
@@ -224,6 +224,7 @@ namespace DealerManagement.Repository.Repositories
                 SELECT 
                     m.Id, m.Name, m.Controller, m.Action, m.Url, m.IconClass,
                     m.ParentId, m.SubParentId, m.SubChildId, m.DisplayOrder, m.Module, m.IsActive, m.CreatedAt,
+                    ISNULL(m.OrderLevel, m.DisplayOrder) AS OrderLevel,
                     (SELECT COUNT(1) FROM dbo.Menu c 
                      WHERE c.ParentId = m.Id AND c.IsActive = 1 
                        AND ISNULL(c.Module, '') <> 'Admin'
@@ -234,8 +235,7 @@ namespace DealerManagement.Repository.Repositories
                   AND ISNULL(m.Module, '') <> 'Admin'
                   AND EXISTS (SELECT 1 FROM dbo.RoleMenu rm WHERE rm.MenuId = m.Id AND rm.RoleId = @RoleId)
                 ORDER BY 
-                    CASE WHEN m.ParentId = 0 THEN m.Id ELSE m.ParentId END ASC,
-                    CASE WHEN m.ParentId = 0 THEN 0 ELSE 1 END ASC,
+                    ISNULL(m.OrderLevel, m.DisplayOrder) ASC,
                     m.DisplayOrder ASC";
 
             var list = new List<Menu>();
@@ -377,16 +377,16 @@ namespace DealerManagement.Repository.Repositories
             using var conn = GetConnection();
             await conn.OpenAsync();
 
-            // Check if user is active and whether they have Admin role
+            // Check if user is active and whether they have active Admin/other role
             const string checkUserSql = @"
                 SELECT TOP 1 
-                    ISNULL(u.RoleID, ur.RoleID) AS RoleID, 
-                    ISNULL(r.Name, r2.Name) AS RoleName, 
+                    COALESCE(r.Id, r2.Id) AS RoleID, 
+                    COALESCE(r.Name, r2.Name) AS RoleName, 
                     u.IsActive
                 FROM dbo.Users u
-                LEFT JOIN dbo.Role r ON u.RoleID = r.Id
+                LEFT JOIN dbo.Role r ON u.RoleID = r.Id AND r.IsActive = 1
                 LEFT JOIN dbo.UserRole ur ON u.UserID = ur.UserID
-                LEFT JOIN dbo.Role r2 ON ur.RoleID = r2.Id
+                LEFT JOIN dbo.Role r2 ON ur.RoleID = r2.Id AND r2.IsActive = 1
                 WHERE u.UserID = @UserID";
 
             int? roleId = null;
@@ -472,6 +472,7 @@ namespace DealerManagement.Repository.Repositories
                 Module = reader.IsDBNull(reader.GetOrdinal("Module")) ? null : reader.GetString(reader.GetOrdinal("Module")),
                 IsActive = reader.GetBoolean(reader.GetOrdinal("IsActive")),
                 CreatedAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt")),
+                OrderLevel = reader.IsDBNull(reader.GetOrdinal("OrderLevel")) ? 0 : reader.GetInt32(reader.GetOrdinal("OrderLevel")),
                 TotalChild = reader.IsDBNull(reader.GetOrdinal("TotalChild")) ? 0 : reader.GetInt32(reader.GetOrdinal("TotalChild")),
                 TotalSubChild = reader.IsDBNull(reader.GetOrdinal("TotalSubChild")) ? 0 : reader.GetInt32(reader.GetOrdinal("TotalSubChild"))
             };

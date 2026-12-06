@@ -82,17 +82,9 @@ namespace DealerManagement.Repository.Repositories
                 INNER JOIN dbo.Supplier s ON prm.SupplierID = s.SupplierID
                 LEFT JOIN dbo.PurchaseReceiptMaster rcpt ON prm.PurchaseReceiptID = rcpt.PurchaseReceiptID";
 
-            string countQuery = @"
-                SELECT COUNT(1) 
-                FROM dbo.PurchaseReturnMaster prm
-                INNER JOIN dbo.Supplier s ON prm.SupplierID = s.SupplierID
-                LEFT JOIN dbo.PurchaseReceiptMaster rcpt ON prm.PurchaseReceiptID = rcpt.PurchaseReceiptID";
-
             string filterCondition = options.filter != null ? GridQueryBuilder<PurchaseReturnMaster>.FilterCondition(options.filter) : "";
-            if (!string.IsNullOrEmpty(filterCondition))
-            {
-                countQuery += " WHERE " + filterCondition;
-            }
+            string countQuery = $"SELECT COUNT(1) FROM ({baseQuery}) T" +
+                                (string.IsNullOrEmpty(filterCondition) ? "" : " WHERE " + filterCondition);
 
             string pagedSql = GridQueryBuilder<PurchaseReturnMaster>.Query(options, baseQuery, "prm.PurchaseReturnID DESC");
 
@@ -213,7 +205,12 @@ namespace DealerManagement.Repository.Repositories
                     cmd.Parameters.Add("@Status", SqlDbType.NVarChar, 20).Value = master.Status;
                     cmd.Parameters.Add("@PurchaseReturnID", SqlDbType.BigInt).Value = master.PurchaseReturnID;
 
-                    await cmd.ExecuteNonQueryAsync();
+                    int rows = await cmd.ExecuteNonQueryAsync();
+                    if (rows == 0)
+                    {
+                        await transaction.RollbackAsync();
+                        return false;
+                    }
                 }
 
                 const string deleteDetailsSql = "DELETE FROM dbo.PurchaseReturnDetails WHERE PurchaseReturnID = @PurchaseReturnID";

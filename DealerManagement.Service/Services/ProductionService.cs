@@ -28,38 +28,41 @@ namespace DealerManagement.Service.Services
             return await _repo.GetGridDataAsync(options);
         }
 
-        public async Task<ResultModel<ProductionMaster>> InsertAsync(ProductionMaster master)
+        private static string? ValidateProduction(ProductionMaster master, bool isUpdate)
         {
-            var result = new ResultModel<ProductionMaster>();
-
+            if (isUpdate && master.ProductionID <= 0)
+                return "Invalid Production ID.";
             if (string.IsNullOrWhiteSpace(master.ProductionNo))
-            {
-                result.Success = false;
-                result.Message = "Production Number is required.";
-                return result;
-            }
-
+                return "Production Number is required.";
+            if (master.ProductionDate == default)
+                return "Production Date is required.";
             if (master.DetailsList == null || master.DetailsList.Count == 0)
-            {
-                result.Success = false;
-                result.Message = "Please add at least one produced product item.";
-                return result;
-            }
+                return "Please add at least one produced product item.";
 
+            var seenProducts = new HashSet<int>();
             foreach (var item in master.DetailsList)
             {
                 if (item.ProductID <= 0)
-                {
-                    result.Success = false;
-                    result.Message = "Valid product is required for each line.";
-                    return result;
-                }
+                    return "Valid product is required for each line.";
+                if (!seenProducts.Add(item.ProductID))
+                    return "Duplicate product lines are not allowed in the same production batch.";
                 if (item.Quantity <= 0)
-                {
-                    result.Success = false;
-                    result.Message = "Quantity must be greater than zero.";
-                    return result;
-                }
+                    return "Quantity must be greater than zero.";
+                if (item.UnitCost.HasValue && item.UnitCost.Value < 0)
+                    return "Unit Cost cannot be negative.";
+            }
+            return null;
+        }
+
+        public async Task<ResultModel<ProductionMaster>> InsertAsync(ProductionMaster master)
+        {
+            var result = new ResultModel<ProductionMaster>();
+            var err = ValidateProduction(master, false);
+            if (err != null)
+            {
+                result.Success = false;
+                result.Message = err;
+                return result;
             }
 
             if (await _repo.ExistsByNoAsync(master.ProductionNo))
@@ -89,42 +92,12 @@ namespace DealerManagement.Service.Services
         public async Task<ResultModel<ProductionMaster>> UpdateAsync(ProductionMaster master)
         {
             var result = new ResultModel<ProductionMaster>();
-
-            if (master.ProductionID <= 0)
+            var err = ValidateProduction(master, true);
+            if (err != null)
             {
                 result.Success = false;
-                result.Message = "Invalid Production ID.";
+                result.Message = err;
                 return result;
-            }
-
-            if (string.IsNullOrWhiteSpace(master.ProductionNo))
-            {
-                result.Success = false;
-                result.Message = "Production Number is required.";
-                return result;
-            }
-
-            if (master.DetailsList == null || master.DetailsList.Count == 0)
-            {
-                result.Success = false;
-                result.Message = "Please add at least one produced product item.";
-                return result;
-            }
-
-            foreach (var item in master.DetailsList)
-            {
-                if (item.ProductID <= 0)
-                {
-                    result.Success = false;
-                    result.Message = "Valid product is required for each line.";
-                    return result;
-                }
-                if (item.Quantity <= 0)
-                {
-                    result.Success = false;
-                    result.Message = "Quantity must be greater than zero.";
-                    return result;
-                }
             }
 
             if (await _repo.ExistsByNoAsync(master.ProductionNo, master.ProductionID))

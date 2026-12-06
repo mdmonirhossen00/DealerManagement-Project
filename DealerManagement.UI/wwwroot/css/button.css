@@ -140,16 +140,6 @@
     color: white;
 }
 
-.button.sslExcel {
-    background-color: green;
-    background-image: url('ButtonsIcons/icons8-excel-50.png');
-    background-repeat: no-repeat;
-    background-position: left 10px center;
-    background-size: 20px;
-    padding-left: 30px;
-    color: white;
-}
-
 .button.addNewButton {
     background-color: #17a2b8 !important;
     color: white;
@@ -266,6 +256,7 @@
     /* Fixed size for the button */
     height: 40px;
     width: 100px;
+    margin-top: 5px;
 }
 
 .excelButton {
@@ -328,9 +319,5 @@
     background-size: 20px;
     padding-left: 30px;
     color: white;
-    margin-top: 5px
-}
-
-.searchButton{
     margin-top: 5px
 }

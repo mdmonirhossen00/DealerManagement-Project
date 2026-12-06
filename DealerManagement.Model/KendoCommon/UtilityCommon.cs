@@ -1,10 +1,21 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 
 namespace DealerManagement.Model.KendoCommon
 {
     public class UtilityCommon
     {
+        public static string? ResolveSafeColumnName<T>(string? field)
+        {
+            if (string.IsNullOrWhiteSpace(field)) return null;
+            var clean = System.Text.RegularExpressions.Regex.Replace(field.Trim(), @"^[a-zA-Z0-9_]+\.", "");
+            var prop = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .FirstOrDefault(p => string.Equals(p.Name, clean, StringComparison.OrdinalIgnoreCase));
+            return prop != null ? $"[{prop.Name}]" : null;
+        }
+
         public static string BuildWhereClause<T>(int index, string logic, AzFilter.GridFilter filter, List<object> parameters)
         {
             if (string.IsNullOrEmpty(filter.Field) || string.IsNullOrEmpty(filter.Operator) || filter.Value == null)
@@ -12,7 +23,12 @@ namespace DealerManagement.Model.KendoCommon
                 return "1=1";
             }
 
-            var safeField = filter.Field.Replace("'", "''");
+            var safeField = ResolveSafeColumnName<T>(filter.Field);
+            if (safeField == null)
+            {
+                return "1=1";
+            }
+
             var safeValue = filter.Value.Trim().Replace("'", "''");
 
             switch (filter.Operator.ToLower())

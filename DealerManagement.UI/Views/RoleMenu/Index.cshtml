@@ -12,25 +12,70 @@
     }
 })
 
-<link href="~/css/button.css" rel="stylesheet" />
+<style>
+    .rm-index-card {
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(18, 38, 63, 0.06);
+        overflow: hidden;
+    }
 
-<div class="container-fluid">
-    <div class="card">
-        <div class="card-header p-2">
-            <a href="/Role/Index" class="btn btn-secondary btn-sm">
-                <i class="fas fa-arrow-left mr-1"></i> Back to Role Management
-            </a>
-            <a href="/Role/Create" class="button NewButton addNewButton ml-2">
-                <i class="fas fa-plus mr-1"></i> New Role
-            </a>
-        </div>
-    </div>
-</div>
+    .rm-index-header {
+        background: #fff;
+        border-bottom: 1px solid #edf2f7;
+        padding: 1rem 1.25rem;
+    }
 
-<div class="container-fluid">
-    <div class="card card-secondary">
-        <div class="card-header">
-            <h3 class="card-title"><i class="fas fa-shield-alt mr-1"></i> Select Role to Configure Permissions</h3>
+    .btn-rm-new {
+        background: linear-gradient(135deg, #1a569d 0%, #2575fc 100%);
+        border: none;
+        color: #fff;
+        font-weight: 600;
+        padding: 0.5rem 1.15rem;
+        border-radius: 8px;
+        box-shadow: 0 3px 10px rgba(37, 117, 252, 0.22);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-rm-new:hover {
+        color: #fff;
+        transform: translateY(-1px);
+        box-shadow: 0 5px 14px rgba(37, 117, 252, 0.32);
+    }
+
+    .btn-rm-back {
+        background: #fff;
+        border: 1.5px solid #dee2e6;
+        color: #495057;
+        font-weight: 600;
+        padding: 0.48rem 1rem;
+        border-radius: 8px;
+        transition: all 0.15s ease;
+    }
+
+    .btn-rm-back:hover {
+        background: #f1f3f5;
+        color: #212529;
+    }
+</style>
+
+<div class="container-fluid pb-4">
+    <div class="card rm-index-card">
+        <div class="rm-index-header d-flex flex-wrap justify-content-between align-items-center" style="gap: 0.75rem;">
+            <div>
+                <h3 class="mb-0 font-weight-bold text-dark" style="font-size: 1.1rem;">
+                    <i class="fas fa-shield-alt mr-2 text-primary"></i>Select Role to Configure Permissions
+                </h3>
+                <small class="text-muted">Choose a role below to assign or update its authorized sidebar menus.</small>
+            </div>
+            <div class="d-flex align-items-center" style="gap: 0.5rem;">
+                <a href="/Role/Index" class="btn btn-rm-back btn-sm">
+                    <i class="fas fa-arrow-left mr-1"></i> Role Management
+                </a>
+                <a href="/Role/Create" class="btn btn-rm-new btn-sm">
+                    <i class="fas fa-plus mr-1"></i> New Role
+                </a>
+            </div>
         </div>
         <div class="card-body">
             <div id="RoleMenuGrid"></div>
@@ -82,35 +127,44 @@
                 columns: [
                     {
                         title: "Action",
-                        width: "160px",
+                        width: "175px",
                         headerAttributes: { style: "text-align: center;" },
                         attributes: { style: "text-align: center;" },
                         template: function (dataItem) {
-                            return `<a href='/RoleMenu/RoleMenuEdit?roleId=${dataItem.id}' class='btn btn-primary btn-sm' title='Manage Permissions'>
+                            return `<a href='/RoleMenu/RoleMenuEdit?roleId=${dataItem.id}' class='btn btn-primary btn-sm px-3' style='border-radius: 6px; font-weight: 600;' title='Manage Permissions'>
                                         <i class='fas fa-shield-alt mr-1'></i> Permissions
                                     </a>`;
                         }
                     },
-                    { field: "name", title: "Role Name", width: "220px" },
+                    {
+                        field: "name",
+                        title: "Role Name",
+                        width: "220px",
+                        template: function (dataItem) {
+                            return `<span class="font-weight-bold text-dark">${kendo.htmlEncode(dataItem.name || '')}</span>`;
+                        }
+                    },
                     { field: "description", title: "Description" },
                     {
                         field: "assignedMenuCount",
                         title: "Authorized Menus",
-                        width: "160px",
+                        width: "170px",
+                        headerAttributes: { style: "text-align: center;" },
                         attributes: { style: "text-align: center;" },
                         template: function (dataItem) {
-                            return `<span class='badge badge-info px-2 py-1'><i class='fas fa-check-double mr-1'></i> ${dataItem.assignedMenuCount} Menus</span>`;
+                            return `<span class='badge badge-info px-3 py-1' style='border-radius: 50px; font-size: 0.8rem;'><i class='fas fa-check-double mr-1'></i> ${dataItem.assignedMenuCount} Menus</span>`;
                         }
                     },
                     {
                         field: "isActive",
                         title: "Role Status",
-                        width: "120px",
+                        width: "130px",
+                        headerAttributes: { style: "text-align: center;" },
                         attributes: { style: "text-align: center;" },
                         template: function (dataItem) {
-                            return dataItem.isActive 
-                                ? "<span class='badge badge-success px-2 py-1'><i class='fas fa-check mr-1'></i> Active</span>" 
-                                : "<span class='badge badge-secondary px-2 py-1'><i class='fas fa-times mr-1'></i> Inactive</span>";
+                            return dataItem.isActive
+                                ? "<span class='badge badge-success px-3 py-1' style='border-radius: 50px; font-size: 0.8rem;'><i class='fas fa-check mr-1'></i> Active</span>"
+                                : "<span class='badge badge-secondary px-3 py-1' style='border-radius: 50px; font-size: 0.8rem;'><i class='fas fa-times mr-1'></i> Inactive</span>";
                         }
                     }
                 ]
@@ -118,4 +172,3 @@
         });
     </script>
 }
-

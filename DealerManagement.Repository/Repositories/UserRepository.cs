@@ -111,12 +111,9 @@ namespace DealerManagement.Repository.Repositories
                 FROM dbo.Users u
                 LEFT JOIN dbo.Role r ON u.RoleID = r.Id";
 
-            string countQuery = "SELECT COUNT(1) FROM dbo.Users u LEFT JOIN dbo.Role r ON u.RoleID = r.Id";
             string filterCondition = options.filter != null ? GridQueryBuilder<User>.FilterCondition(options.filter) : "";
-            if (!string.IsNullOrEmpty(filterCondition))
-            {
-                countQuery += " WHERE " + filterCondition;
-            }
+            string countQuery = $"SELECT COUNT(1) FROM ({baseQuery}) T" +
+                                (string.IsNullOrEmpty(filterCondition) ? "" : " WHERE " + filterCondition);
 
             string pagedSql = GridQueryBuilder<User>.Query(options, baseQuery, "UserID DESC");
 
@@ -229,6 +226,13 @@ namespace DealerManagement.Repository.Repositories
                 syncCmd.Parameters.Add("@RoleID", SqlDbType.Int).Value = user.RoleID.Value;
                 syncCmd.Parameters.Add("@UpdatedBy", SqlDbType.NVarChar, 50).Value = (object?)user.UpdatedBy ?? DBNull.Value;
                 await syncCmd.ExecuteNonQueryAsync();
+            }
+            else
+            {
+                const string clearSql = "DELETE FROM dbo.UserRole WHERE UserID = @UserID;";
+                using var clearCmd = CreateCommand(clearSql, conn);
+                clearCmd.Parameters.Add("@UserID", SqlDbType.Int).Value = user.UserID;
+                await clearCmd.ExecuteNonQueryAsync();
             }
 
             return rows;

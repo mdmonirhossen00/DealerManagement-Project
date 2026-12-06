@@ -78,16 +78,9 @@ namespace DealerManagement.Repository.Repositories
                 FROM dbo.SampleDeliveryMaster sdm
                 LEFT JOIN dbo.Customer c ON sdm.CustomerID = c.CustomerID";
 
-            string countQuery = @"
-                SELECT COUNT(1) 
-                FROM dbo.SampleDeliveryMaster sdm
-                LEFT JOIN dbo.Customer c ON sdm.CustomerID = c.CustomerID";
-
             string filterCondition = options.filter != null ? GridQueryBuilder<SampleDeliveryMaster>.FilterCondition(options.filter) : "";
-            if (!string.IsNullOrEmpty(filterCondition))
-            {
-                countQuery += " WHERE " + filterCondition;
-            }
+            string countQuery = $"SELECT COUNT(1) FROM ({baseQuery}) T" +
+                                (string.IsNullOrEmpty(filterCondition) ? "" : " WHERE " + filterCondition);
 
             string pagedSql = GridQueryBuilder<SampleDeliveryMaster>.Query(options, baseQuery, "sdm.SampleDeliveryID DESC");
 
@@ -213,7 +206,12 @@ namespace DealerManagement.Repository.Repositories
                     cmd.Parameters.Add("@Status", SqlDbType.NVarChar, 20).Value = master.Status;
                     cmd.Parameters.Add("@SampleDeliveryID", SqlDbType.BigInt).Value = master.SampleDeliveryID;
 
-                    await cmd.ExecuteNonQueryAsync();
+                    int rows = await cmd.ExecuteNonQueryAsync();
+                    if (rows == 0)
+                    {
+                        await transaction.RollbackAsync();
+                        return false;
+                    }
                 }
 
                 const string deleteDetailsSql = "DELETE FROM dbo.SampleDeliveryDetails WHERE SampleDeliveryID = @SampleDeliveryID";

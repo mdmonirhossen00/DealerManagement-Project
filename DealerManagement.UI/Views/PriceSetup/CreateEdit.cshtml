@@ -69,7 +69,7 @@
                 <div class="row">
                     <div class="col-md-4 form-group">
                         @Html.LabelFor(m => m.UnitPrice) <span class="text-danger">*</span>
-                        @Html.TextBoxFor(m => m.UnitPrice, new { @class = "form-control", type = "number", step = "0.01", required = "required" })
+                        @Html.TextBoxFor(m => m.UnitPrice, new { @class = "form-control", type = "number", step = "0.01", min = "0", required = "required" })
                         @Html.ValidationMessageFor(m => m.UnitPrice, "", new { @class = "text-danger" })
                     </div>
 
@@ -112,6 +112,13 @@
                 var form = $('#frmPriceSetup');
                 if (!form[0].checkValidity()) {
                     form[0].reportValidity();
+                    return;
+                }
+
+                var effFrom = $('#EffectiveFrom').val();
+                var effTo = $('#EffectiveTo').val();
+                if (effFrom && effTo && effTo < effFrom) {
+                    toastr.error("Effective To date cannot be earlier than Effective From date.");
                     return;
                 }
 

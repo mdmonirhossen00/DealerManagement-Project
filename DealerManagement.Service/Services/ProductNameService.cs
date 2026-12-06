@@ -26,12 +26,26 @@ namespace DealerManagement.Service.Services
         {
             try
             {
+                if (model.ProductCategoryID <= 0)
+                {
+                    return new ResultModel<ProductName> { Status = Status.Fail, Message = "Category is required." };
+                }
+
                 if (string.IsNullOrWhiteSpace(model.ProductCode))
                 {
                     return new ResultModel<ProductName>
                     {
                         Status = Status.Fail,
                         Message = "Product code is required."
+                    };
+                }
+
+                if (string.IsNullOrWhiteSpace(model.Name))
+                {
+                    return new ResultModel<ProductName>
+                    {
+                        Status = Status.Fail,
+                        Message = "Product name is required."
                     };
                 }
 
@@ -68,12 +82,26 @@ namespace DealerManagement.Service.Services
         {
             try
             {
+                if (model.ProductCategoryID <= 0)
+                {
+                    return new ResultModel<ProductName> { Status = Status.Fail, Message = "Category is required." };
+                }
+
                 if (string.IsNullOrWhiteSpace(model.ProductCode))
                 {
                     return new ResultModel<ProductName>
                     {
                         Status = Status.Fail,
                         Message = "Product code is required."
+                    };
+                }
+
+                if (string.IsNullOrWhiteSpace(model.Name))
+                {
+                    return new ResultModel<ProductName>
+                    {
+                        Status = Status.Fail,
+                        Message = "Product name is required."
                     };
                 }
 
@@ -125,7 +153,7 @@ namespace DealerManagement.Service.Services
                     Data = success
                 };
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return new ResultModel<bool>
                 {

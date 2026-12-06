@@ -35,14 +35,16 @@ namespace DealerManagement.Model.KendoCommon
             {
                 foreach (var gridSort in options.sort)
                 {
-                    string cleanField = CleanColumnPrefix(gridSort.field);
+                    string? cleanField = UtilityCommon.ResolveSafeColumnName<T>(gridSort.field);
+                    if (string.IsNullOrEmpty(cleanField)) continue;
+                    string safeDir = string.Equals(gridSort.dir, "desc", StringComparison.OrdinalIgnoreCase) ? "DESC" : "ASC";
                     if (string.IsNullOrEmpty(orderby))
                     {
-                        orderby += "ORDER BY " + cleanField + " " + gridSort.dir;
+                        orderby += "ORDER BY " + cleanField + " " + safeDir;
                     }
                     else
                     {
-                        orderby += ", " + cleanField + " " + gridSort.dir;
+                        orderby += ", " + cleanField + " " + safeDir;
                     }
                 }
             }

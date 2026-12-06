@@ -80,16 +80,9 @@ namespace DealerManagement.Repository.Repositories
                 FROM dbo.PurchaseOrderMaster pom
                 INNER JOIN dbo.Supplier s ON pom.SupplierID = s.SupplierID";
 
-            string countQuery = @"
-                SELECT COUNT(1) 
-                FROM dbo.PurchaseOrderMaster pom
-                INNER JOIN dbo.Supplier s ON pom.SupplierID = s.SupplierID";
-
             string filterCondition = options.filter != null ? GridQueryBuilder<PurchaseOrderMaster>.FilterCondition(options.filter) : "";
-            if (!string.IsNullOrEmpty(filterCondition))
-            {
-                countQuery += " WHERE " + filterCondition;
-            }
+            string countQuery = $"SELECT COUNT(1) FROM ({baseQuery}) T" +
+                                (string.IsNullOrEmpty(filterCondition) ? "" : " WHERE " + filterCondition);
 
             string pagedSql = GridQueryBuilder<PurchaseOrderMaster>.Query(options, baseQuery, "pom.PurchaseOrderID DESC");
 
@@ -214,7 +207,12 @@ namespace DealerManagement.Repository.Repositories
                     cmd.Parameters.Add("@Status", SqlDbType.NVarChar, 20).Value = master.Status;
                     cmd.Parameters.Add("@PurchaseOrderID", SqlDbType.BigInt).Value = master.PurchaseOrderID;
 
-                    await cmd.ExecuteNonQueryAsync();
+                    int rows = await cmd.ExecuteNonQueryAsync();
+                    if (rows == 0)
+                    {
+                        await transaction.RollbackAsync();
+                        return false;
+                    }
                 }
 
                 // Delete old details
@@ -340,7 +338,7 @@ namespace DealerManagement.Repository.Repositories
                 UnitPrice = reader.GetDecimal(reader.GetOrdinal("UnitPrice")),
                 DiscountAmount = reader.GetDecimal(reader.GetOrdinal("DiscountAmount")),
                 TaxAmount = reader.GetDecimal(reader.GetOrdinal("TaxAmount")),
-                LineTotal = reader.GetDecimal(reader.GetOrdinal("LineTotal")),
+                LineTotal = reader.IsDBNull(reader.GetOrdinal("LineTotal")) ? 0 : reader.GetDecimal(reader.GetOrdinal("LineTotal")),
                 Remarks = reader.IsDBNull(reader.GetOrdinal("Remarks")) ? null : reader.GetString(reader.GetOrdinal("Remarks")),
                 ProductCode = reader.GetString(reader.GetOrdinal("ProductCode")),
                 ProductNameText = reader.GetString(reader.GetOrdinal("ProductNameText")),

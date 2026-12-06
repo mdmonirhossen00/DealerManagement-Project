@@ -227,13 +227,16 @@
                     return;
                 }
 
+                var delDate = $('#DeliveryDate').val();
                 var details = [];
+                var seenProducts = {};
                 var isValid = true;
 
                 $('#tblSampleDetailsBody tr').each(function () {
                     var prodId = $(this).find('.ddlProduct').val();
                     var qty = parseFloat($(this).find('.txtQty').val()) || 0;
-                    var cost = parseFloat($(this).find('.txtCost').val()) || 0;
+                    var costRaw = $(this).find('.txtCost').val();
+                    var cost = (costRaw !== '' && costRaw !== null && costRaw !== undefined) ? parseFloat(costRaw) : null;
                     var isRet = $(this).find('.chkReturnable').is(':checked');
                     var expDate = $(this).find('.dtExpectedReturn').val() || null;
                     var rem = $(this).find('.txtItemRemarks').val();
@@ -244,8 +247,27 @@
                         return false;
                     }
 
+                    if (seenProducts[prodId]) {
+                        toastr.error("Duplicate product lines are not allowed in the same sample delivery.");
+                        isValid = false;
+                        return false;
+                    }
+                    seenProducts[prodId] = true;
+
                     if (qty <= 0) {
                         toastr.error("Quantity must be greater than zero for all rows.");
+                        isValid = false;
+                        return false;
+                    }
+
+                    if (cost !== null && cost < 0) {
+                        toastr.error("Unit Cost cannot be negative.");
+                        isValid = false;
+                        return false;
+                    }
+
+                    if (isRet && delDate && expDate && expDate < delDate) {
+                        toastr.error("Expected Return Date cannot be earlier than Delivery Date.");
                         isValid = false;
                         return false;
                     }

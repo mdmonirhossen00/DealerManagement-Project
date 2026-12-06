@@ -96,7 +96,7 @@ namespace DealerManagement.Model.Entities
         public string? ReferenceNo { get; set; }
 
         [Required(ErrorMessage = "Commission Amount is required.")]
-        [Range(0, double.MaxValue, ErrorMessage = "Amount must be positive.")]
+        [Range(0.01, double.MaxValue, ErrorMessage = "Commission amount must be greater than zero.")]
         [Display(Name = "Commission Amount")]
         public decimal CommissionAmount { get; set; }
 

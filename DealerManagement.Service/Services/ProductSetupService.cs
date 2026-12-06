@@ -22,13 +22,27 @@ namespace DealerManagement.Service.Services
         public Task<ProductSetup?> GetByIdAsync(int id) => _repository.GetByIdAsync(id);
         public Task<(List<ProductSetup> Items, int TotalCount)> GetGridDataAsync(GridOptions options) => _repository.GetGridDataAsync(options);
 
+        private static string? ValidateModel(ProductSetup model)
+        {
+            if (string.IsNullOrWhiteSpace(model.ProductCode))
+                return "Product code is required.";
+            if (model.ProductNameID <= 0)
+                return "Product Name is required.";
+            if (string.IsNullOrWhiteSpace(model.UnitName))
+                return "Unit Name is required.";
+            if (model.ReorderLevel < 0)
+                return "Reorder Level must be non-negative.";
+            return null;
+        }
+
         public async Task<ResultModel<ProductSetup>> InsertAsync(ProductSetup model)
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(model.ProductCode))
+                var err = ValidateModel(model);
+                if (err != null)
                 {
-                    return new ResultModel<ProductSetup> { Status = Status.Fail, Message = "Product code is required." };
+                    return new ResultModel<ProductSetup> { Status = Status.Fail, Message = err };
                 }
 
                 if (await _repository.ExistsByCodeAsync(model.ProductCode))
@@ -61,9 +75,10 @@ namespace DealerManagement.Service.Services
         {
             try
             {
-                if (string.IsNullOrWhiteSpace(model.ProductCode))
+                var err = ValidateModel(model);
+                if (err != null)
                 {
-                    return new ResultModel<ProductSetup> { Status = Status.Fail, Message = "Product code is required." };
+                    return new ResultModel<ProductSetup> { Status = Status.Fail, Message = err };
                 }
 
                 if (await _repository.ExistsByCodeAsync(model.ProductCode, model.ProductID))

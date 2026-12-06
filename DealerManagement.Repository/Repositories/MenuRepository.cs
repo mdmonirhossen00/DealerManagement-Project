@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using DealerManagement.Model.Entities;
+using DealerManagement.Model.KendoCommon;
 using DealerManagement.Repository.Base;
 using DealerManagement.Repository.Interfaces;
 
@@ -20,6 +21,7 @@ namespace DealerManagement.Repository.Repositories
         {
             using var conn = GetConnection();
             await conn.OpenAsync();
+            await EnsureOrderLevelColumnAsync(conn);
 
             // Check if full menus need to be seeded into dbo.Menu
             const string checkSql = "SELECT COUNT(1) FROM dbo.Menu WHERE Controller IS NOT NULL AND Controller NOT IN ('Home', 'Login')";
@@ -50,6 +52,7 @@ namespace DealerManagement.Repository.Repositories
                     M.Module,
                     M.IsActive,
                     M.CreatedAt,
+                    M.OrderLevel,
                     (SELECT COUNT(1) FROM dbo.Menu C WHERE C.ParentId = M.Id AND C.IsActive = 1) AS TotalChild,
                     (SELECT COUNT(1) FROM dbo.Menu SC WHERE SC.SubChildId = M.Id AND SC.IsActive = 1) AS TotalSubChild
                 FROM dbo.Menu M
@@ -86,6 +89,7 @@ namespace DealerManagement.Repository.Repositories
                     M.Module,
                     M.IsActive,
                     M.CreatedAt,
+                    M.OrderLevel,
                     (SELECT COUNT(1) FROM dbo.Menu C WHERE C.ParentId = M.Id) AS TotalChild,
                     (SELECT COUNT(1) FROM dbo.Menu SC WHERE SC.SubChildId = M.Id) AS TotalSubChild
                 FROM dbo.Menu M
@@ -96,6 +100,7 @@ namespace DealerManagement.Repository.Repositories
             using var cmd = CreateCommand(sql, conn);
 
             await conn.OpenAsync();
+            await EnsureOrderLevelColumnAsync(conn);
             using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
@@ -121,6 +126,7 @@ namespace DealerManagement.Repository.Repositories
                     M.Module,
                     M.IsActive,
                     M.CreatedAt,
+                    M.OrderLevel,
                     (SELECT COUNT(1) FROM dbo.Menu C WHERE C.ParentId = M.Id) AS TotalChild,
                     (SELECT COUNT(1) FROM dbo.Menu SC WHERE SC.SubChildId = M.Id) AS TotalSubChild
                 FROM dbo.Menu M
@@ -131,12 +137,417 @@ namespace DealerManagement.Repository.Repositories
             cmd.Parameters.Add("@Id", SqlDbType.Int).Value = id;
 
             await conn.OpenAsync();
+            await EnsureOrderLevelColumnAsync(conn);
             using var reader = await cmd.ExecuteReaderAsync();
             if (await reader.ReadAsync())
             {
                 return MapMenu(reader);
             }
             return null;
+        }
+
+        public async Task<(List<Menu> Items, int TotalCount)> GetGridDataAsync(GridOptions options)
+        {
+            const string baseQuery = @"
+                SELECT 
+                    Id,
+                    [Name],
+                    Controller,
+                    [Action],
+                    [Url],
+                    IconClass,
+                    ParentId,
+                    SubParentId,
+                    SubChildId,
+                    DisplayOrder,
+                    Module,
+                    IsActive,
+                    CreatedAt,
+                    ISNULL(OrderLevel, 0) AS OrderLevel,
+                    (SELECT COUNT(1) FROM dbo.Menu C WHERE C.ParentId = dbo.Menu.Id) AS TotalChild,
+                    (SELECT COUNT(1) FROM dbo.Menu SC WHERE SC.SubChildId = dbo.Menu.Id) AS TotalSubChild
+                FROM dbo.Menu";
+
+            string countQuery = "SELECT COUNT(1) FROM dbo.Menu";
+
+            string filterCondition = options.filter != null ? GridQueryBuilder<Menu>.FilterCondition(options.filter) : "";
+            if (!string.IsNullOrEmpty(filterCondition))
+            {
+                countQuery += " WHERE " + filterCondition;
+            }
+
+            string pagedSql = GridQueryBuilder<Menu>.Query(options, baseQuery, "OrderLevel ASC, Id ASC");
+
+            var list = new List<Menu>();
+            int totalCount = 0;
+
+            using var conn = GetConnection();
+            await conn.OpenAsync();
+            await EnsureOrderLevelColumnAsync(conn);
+
+            using (var countCmd = CreateCommand(countQuery, conn))
+            {
+                var result = await countCmd.ExecuteScalarAsync();
+                totalCount = Convert.ToInt32(result ?? 0);
+            }
+
+            using (var dataCmd = CreateCommand(pagedSql, conn))
+            {
+                using var reader = await dataCmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    list.Add(MapMenu(reader));
+                }
+            }
+
+            return (list, totalCount);
+        }
+
+        public async Task<int> InsertAsync(Menu model)
+        {
+            const string sql = @"
+                INSERT INTO dbo.Menu
+                    ([Name], Controller, [Action], [Url], IconClass, ParentId, SubParentId, SubChildId, DisplayOrder, Module, IsActive, CreatedAt, OrderLevel)
+                OUTPUT INSERTED.Id
+                VALUES
+                    (@Name, @Controller, @Action, @Url, @IconClass, @ParentId, @SubParentId, @SubChildId, @DisplayOrder, @Module, @IsActive, SYSDATETIME(), @OrderLevel)";
+
+            using var conn = GetConnection();
+            using var cmd = CreateCommand(sql, conn);
+            AddMenuParameters(cmd, model);
+
+            await conn.OpenAsync();
+            await EnsureOrderLevelColumnAsync(conn);
+            var id = await cmd.ExecuteScalarAsync();
+            return Convert.ToInt32(id);
+        }
+
+        public async Task<bool> UpdateAsync(Menu model)
+        {
+            const string sql = @"
+                UPDATE dbo.Menu
+                SET [Name] = @Name,
+                    Controller = @Controller,
+                    [Action] = @Action,
+                    [Url] = @Url,
+                    IconClass = @IconClass,
+                    ParentId = @ParentId,
+                    SubParentId = @SubParentId,
+                    SubChildId = @SubChildId,
+                    DisplayOrder = @DisplayOrder,
+                    Module = @Module,
+                    IsActive = @IsActive,
+                    OrderLevel = @OrderLevel
+                WHERE Id = @Id";
+
+            using var conn = GetConnection();
+            using var cmd = CreateCommand(sql, conn);
+            AddMenuParameters(cmd, model);
+            cmd.Parameters.Add("@Id", SqlDbType.Int).Value = model.Id;
+
+            await conn.OpenAsync();
+            await EnsureOrderLevelColumnAsync(conn);
+            int rows = await cmd.ExecuteNonQueryAsync();
+            return rows > 0;
+        }
+
+        public async Task<bool> DeleteAsync(int id)
+        {
+            const string sql = "DELETE FROM dbo.Menu WHERE Id = @Id";
+            using var conn = GetConnection();
+            using var cmd = CreateCommand(sql, conn);
+            cmd.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+
+            await conn.OpenAsync();
+            await EnsureOrderLevelColumnAsync(conn);
+            int rows = await cmd.ExecuteNonQueryAsync();
+            return rows > 0;
+        }
+
+        public async Task<bool> ExistsDuplicateMenuAsync(string name, string? controller, string? action, int parentId, int excludeId = 0)
+        {
+            const string sql = @"
+                SELECT COUNT(1)
+                FROM dbo.Menu
+                WHERE Id <> @ExcludeId
+                  AND (
+                        (LOWER(LTRIM(RTRIM([Name]))) = LOWER(@Name) AND ParentId = @ParentId)
+                        OR (
+                            @Controller IS NOT NULL AND @Action IS NOT NULL
+                            AND LOWER(LTRIM(RTRIM(ISNULL(Controller, '')))) = LOWER(@Controller)
+                            AND LOWER(LTRIM(RTRIM(ISNULL([Action], '')))) = LOWER(@Action)
+                        )
+                      )";
+
+            using var conn = GetConnection();
+            using var cmd = CreateCommand(sql, conn);
+            cmd.Parameters.Add("@ExcludeId", SqlDbType.Int).Value = excludeId;
+            cmd.Parameters.Add("@Name", SqlDbType.NVarChar, 100).Value = name.Trim();
+            cmd.Parameters.Add("@ParentId", SqlDbType.Int).Value = parentId;
+            cmd.Parameters.Add("@Controller", SqlDbType.NVarChar, 100).Value = string.IsNullOrWhiteSpace(controller) ? DBNull.Value : controller.Trim();
+            cmd.Parameters.Add("@Action", SqlDbType.NVarChar, 100).Value = string.IsNullOrWhiteSpace(action) ? DBNull.Value : action.Trim();
+
+            await conn.OpenAsync();
+            var count = Convert.ToInt32(await cmd.ExecuteScalarAsync() ?? 0);
+            return count > 0;
+        }
+
+        public async Task<bool> ExistsOrderLevelAsync(int orderLevel, int excludeId = 0)
+        {
+            const string sql = "SELECT COUNT(1) FROM dbo.Menu WHERE OrderLevel = @OrderLevel AND Id <> @ExcludeId";
+            using var conn = GetConnection();
+            using var cmd = CreateCommand(sql, conn);
+            cmd.Parameters.Add("@OrderLevel", SqlDbType.Int).Value = orderLevel;
+            cmd.Parameters.Add("@ExcludeId", SqlDbType.Int).Value = excludeId;
+
+            await conn.OpenAsync();
+            await EnsureOrderLevelColumnAsync(conn);
+            var count = Convert.ToInt32(await cmd.ExecuteScalarAsync() ?? 0);
+            return count > 0;
+        }
+
+        public async Task<int> GetMaxOrderLevelAsync()
+        {
+            const string sql = "SELECT ISNULL(MAX(OrderLevel), 0) FROM dbo.Menu";
+            using var conn = GetConnection();
+            await conn.OpenAsync();
+            await EnsureOrderLevelColumnAsync(conn);
+
+            using var cmd = CreateCommand(sql, conn);
+            var maxVal = await cmd.ExecuteScalarAsync();
+            return Convert.ToInt32(maxVal ?? 0);
+        }
+
+        public async Task<(bool Success, string Message)> ChangeOrderLevelAsync(int id, int delta)
+        {
+            if (delta != 1 && delta != -1)
+            {
+                return (false, "Invalid order level step.");
+            }
+
+            using var conn = GetConnection();
+            await conn.OpenAsync();
+            await EnsureOrderLevelColumnAsync(conn);
+
+            using var transaction = conn.BeginTransaction();
+            try
+            {
+                int currentOrderLevel;
+                using (var curCmd = conn.CreateCommand())
+                {
+                    curCmd.Transaction = transaction;
+                    curCmd.CommandText = "SELECT OrderLevel FROM dbo.Menu WHERE Id = @Id";
+                    curCmd.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+                    var res = await curCmd.ExecuteScalarAsync();
+                    if (res == null || res == DBNull.Value)
+                    {
+                        await transaction.RollbackAsync();
+                        return (false, "Menu not found.");
+                    }
+                    currentOrderLevel = Convert.ToInt32(res);
+                }
+
+                int maxOrderLevel;
+                using (var maxCmd = conn.CreateCommand())
+                {
+                    maxCmd.Transaction = transaction;
+                    maxCmd.CommandText = "SELECT ISNULL(MAX(OrderLevel), 1) FROM dbo.Menu";
+                    maxOrderLevel = Convert.ToInt32(await maxCmd.ExecuteScalarAsync() ?? 1);
+                }
+
+                int targetOrderLevel = currentOrderLevel + delta;
+                if (targetOrderLevel < 1)
+                {
+                    await transaction.RollbackAsync();
+                    return (false, "Minimum Order Level is 1.");
+                }
+
+                if (targetOrderLevel > maxOrderLevel)
+                {
+                    await transaction.RollbackAsync();
+                    return (false, $"Maximum Order Level is {maxOrderLevel}.");
+                }
+
+                int? otherMenuId = null;
+                using (var findCmd = conn.CreateCommand())
+                {
+                    findCmd.Transaction = transaction;
+                    findCmd.CommandText = "SELECT TOP 1 Id FROM dbo.Menu WHERE OrderLevel = @TargetOrderLevel AND Id <> @Id";
+                    findCmd.Parameters.Add("@TargetOrderLevel", SqlDbType.Int).Value = targetOrderLevel;
+                    findCmd.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+                    var otherRes = await findCmd.ExecuteScalarAsync();
+                    if (otherRes != null && otherRes != DBNull.Value)
+                    {
+                        otherMenuId = Convert.ToInt32(otherRes);
+                    }
+                }
+
+                if (otherMenuId.HasValue)
+                {
+                    using var swapCmd = conn.CreateCommand();
+                    swapCmd.Transaction = transaction;
+                    swapCmd.CommandText = "UPDATE dbo.Menu SET OrderLevel = @NewOrder WHERE Id = @OtherId";
+                    swapCmd.Parameters.Add("@NewOrder", SqlDbType.Int).Value = currentOrderLevel;
+                    swapCmd.Parameters.Add("@OtherId", SqlDbType.Int).Value = otherMenuId.Value;
+                    await swapCmd.ExecuteNonQueryAsync();
+                }
+
+                using (var updCmd = conn.CreateCommand())
+                {
+                    updCmd.Transaction = transaction;
+                    updCmd.CommandText = "UPDATE dbo.Menu SET OrderLevel = @TargetOrderLevel WHERE Id = @Id";
+                    updCmd.Parameters.Add("@TargetOrderLevel", SqlDbType.Int).Value = targetOrderLevel;
+                    updCmd.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+                    await updCmd.ExecuteNonQueryAsync();
+                }
+
+                await transaction.CommitAsync();
+                return (true, $"Order Level updated to {targetOrderLevel}.");
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                return (false, ex.Message);
+            }
+        }
+
+        public async Task<(bool Success, string Message)> MoveOrderLevelAsync(int id, int targetOrderLevel)
+        {
+            using var conn = GetConnection();
+            await conn.OpenAsync();
+            await EnsureOrderLevelColumnAsync(conn);
+
+            using var transaction = conn.BeginTransaction();
+            try
+            {
+                int currentOrderLevel;
+                using (var curCmd = conn.CreateCommand())
+                {
+                    curCmd.Transaction = transaction;
+                    curCmd.CommandText = "SELECT OrderLevel FROM dbo.Menu WHERE Id = @Id";
+                    curCmd.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+                    var res = await curCmd.ExecuteScalarAsync();
+                    if (res == null || res == DBNull.Value)
+                    {
+                        await transaction.RollbackAsync();
+                        return (false, "Menu not found.");
+                    }
+                    currentOrderLevel = Convert.ToInt32(res);
+                }
+
+                int maxOrderLevel;
+                using (var maxCmd = conn.CreateCommand())
+                {
+                    maxCmd.Transaction = transaction;
+                    maxCmd.CommandText = "SELECT ISNULL(MAX(OrderLevel), 1) FROM dbo.Menu";
+                    maxOrderLevel = Convert.ToInt32(await maxCmd.ExecuteScalarAsync() ?? 1);
+                }
+
+                if (targetOrderLevel < 1) targetOrderLevel = 1;
+                if (targetOrderLevel > maxOrderLevel) targetOrderLevel = maxOrderLevel;
+
+                if (targetOrderLevel == currentOrderLevel)
+                {
+                    await transaction.CommitAsync();
+                    return (true, "Order Level unchanged.");
+                }
+
+                if (targetOrderLevel > currentOrderLevel)
+                {
+                    using var shiftDownCmd = conn.CreateCommand();
+                    shiftDownCmd.Transaction = transaction;
+                    shiftDownCmd.CommandText = @"
+                        UPDATE dbo.Menu
+                        SET OrderLevel = OrderLevel - 1
+                        WHERE OrderLevel > @Current AND OrderLevel <= @Target AND Id <> @Id";
+                    shiftDownCmd.Parameters.Add("@Current", SqlDbType.Int).Value = currentOrderLevel;
+                    shiftDownCmd.Parameters.Add("@Target", SqlDbType.Int).Value = targetOrderLevel;
+                    shiftDownCmd.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+                    await shiftDownCmd.ExecuteNonQueryAsync();
+                }
+                else
+                {
+                    using var shiftUpCmd = conn.CreateCommand();
+                    shiftUpCmd.Transaction = transaction;
+                    shiftUpCmd.CommandText = @"
+                        UPDATE dbo.Menu
+                        SET OrderLevel = OrderLevel + 1
+                        WHERE OrderLevel >= @Target AND OrderLevel < @Current AND Id <> @Id";
+                    shiftUpCmd.Parameters.Add("@Target", SqlDbType.Int).Value = targetOrderLevel;
+                    shiftUpCmd.Parameters.Add("@Current", SqlDbType.Int).Value = currentOrderLevel;
+                    shiftUpCmd.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+                    await shiftUpCmd.ExecuteNonQueryAsync();
+                }
+
+                using (var updCmd = conn.CreateCommand())
+                {
+                    updCmd.Transaction = transaction;
+                    updCmd.CommandText = "UPDATE dbo.Menu SET OrderLevel = @Target WHERE Id = @Id";
+                    updCmd.Parameters.Add("@Target", SqlDbType.Int).Value = targetOrderLevel;
+                    updCmd.Parameters.Add("@Id", SqlDbType.Int).Value = id;
+                    await updCmd.ExecuteNonQueryAsync();
+                }
+
+                await transaction.CommitAsync();
+                return (true, $"Order Level moved to {targetOrderLevel}.");
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                return (false, ex.Message);
+            }
+        }
+
+        private static async Task EnsureOrderLevelColumnAsync(SqlConnection conn)
+        {
+            const string addColumnSql = @"
+                IF COL_LENGTH('dbo.Menu', 'OrderLevel') IS NULL
+                BEGIN
+                    ALTER TABLE dbo.Menu ADD OrderLevel INT NULL;
+                END;";
+
+            using (var addCmd = conn.CreateCommand())
+            {
+                addCmd.CommandText = addColumnSql;
+                await addCmd.ExecuteNonQueryAsync();
+            }
+
+            const string backfillSql = @"
+                IF EXISTS (SELECT 1 FROM dbo.Menu WHERE OrderLevel IS NULL OR OrderLevel <= 0)
+                BEGIN
+                    DECLARE @MaxOrder INT = (SELECT ISNULL(MAX(OrderLevel), 0) FROM dbo.Menu WHERE OrderLevel > 0);
+                    ;WITH MissingOrder AS (
+                        SELECT Id, ROW_NUMBER() OVER (ORDER BY ParentId ASC, DisplayOrder ASC, Id ASC) AS RowNum
+                        FROM dbo.Menu
+                        WHERE OrderLevel IS NULL OR OrderLevel <= 0
+                    )
+                    UPDATE M
+                    SET M.OrderLevel = @MaxOrder + O.RowNum
+                    FROM dbo.Menu M
+                    INNER JOIN MissingOrder O ON M.Id = O.Id;
+                END;";
+
+            using (var backfillCmd = conn.CreateCommand())
+            {
+                backfillCmd.CommandText = backfillSql;
+                await backfillCmd.ExecuteNonQueryAsync();
+            }
+        }
+
+        private static void AddMenuParameters(SqlCommand cmd, Menu model)
+        {
+            cmd.Parameters.Add("@Name", SqlDbType.NVarChar, 100).Value = model.Name.Trim();
+            cmd.Parameters.Add("@Controller", SqlDbType.NVarChar, 100).Value = string.IsNullOrWhiteSpace(model.Controller) ? DBNull.Value : model.Controller.Trim();
+            cmd.Parameters.Add("@Action", SqlDbType.NVarChar, 100).Value = string.IsNullOrWhiteSpace(model.Action) ? DBNull.Value : model.Action.Trim();
+            cmd.Parameters.Add("@Url", SqlDbType.NVarChar, 250).Value = string.IsNullOrWhiteSpace(model.Url) ? DBNull.Value : model.Url.Trim();
+            cmd.Parameters.Add("@IconClass", SqlDbType.NVarChar, 100).Value = string.IsNullOrWhiteSpace(model.IconClass) ? DBNull.Value : model.IconClass.Trim();
+            cmd.Parameters.Add("@ParentId", SqlDbType.Int).Value = model.ParentId;
+            cmd.Parameters.Add("@SubParentId", SqlDbType.Int).Value = model.SubParentId;
+            cmd.Parameters.Add("@SubChildId", SqlDbType.Int).Value = model.SubChildId;
+            cmd.Parameters.Add("@DisplayOrder", SqlDbType.Int).Value = model.DisplayOrder;
+            cmd.Parameters.Add("@Module", SqlDbType.NVarChar, 100).Value = string.IsNullOrWhiteSpace(model.Module) ? DBNull.Value : model.Module.Trim();
+            cmd.Parameters.Add("@IsActive", SqlDbType.Bit).Value = model.IsActive;
+            cmd.Parameters.Add("@OrderLevel", SqlDbType.Int).Value = model.OrderLevel;
         }
 
         private async Task SeedAllMenusInternalAsync(SqlConnection conn)
@@ -384,13 +795,14 @@ namespace DealerManagement.Repository.Repositories
                 ("Live Active Users", "UserMonitoring", "LiveUsers", "/UserMonitoring/LiveUsers", "fas fa-signal", 4),
                 ("Login History", "UserMonitoring", "LoginHistory", "/UserMonitoring/LoginHistory", "fas fa-history", 5),
                 ("User Activity Logs", "UserMonitoring", "ActivityLogs", "/UserMonitoring/ActivityLogs", "fas fa-clipboard-check", 6),
-                ("User Stay Time", "UserMonitoring", "StayTime", "/UserMonitoring/StayTime", "fas fa-clock", 7)
+                ("User Stay Time", "UserMonitoring", "StayTime", "/UserMonitoring/StayTime", "fas fa-clock", 7),
+                ("Menu Setup", "Menu", "Index", "/Menu/Index", "fas fa-bars", 8)
             };
 
             const string existsSql = "SELECT COUNT(1) FROM dbo.Menu WHERE Controller = @Controller AND Action = @Action";
             const string insertSql = @"
-                INSERT INTO dbo.Menu (Name, Controller, Action, Url, IconClass, ParentId, SubParentId, SubChildId, DisplayOrder, Module, IsActive, CreatedAt)
-                VALUES (@Name, @Controller, @Action, @Url, @IconClass, @ParentId, 0, 0, @DisplayOrder, 'Admin', 1, SYSDATETIME());";
+                INSERT INTO dbo.Menu (Name, Controller, Action, Url, IconClass, ParentId, SubParentId, SubChildId, DisplayOrder, Module, IsActive, CreatedAt, OrderLevel)
+                VALUES (@Name, @Controller, @Action, @Url, @IconClass, @ParentId, 0, 0, @DisplayOrder, 'Admin', 1, SYSDATETIME(), (SELECT ISNULL(MAX(OrderLevel), 0) + 1 FROM dbo.Menu));";
 
             foreach (var m in monitoringMenus)
             {
@@ -432,6 +844,7 @@ namespace DealerManagement.Repository.Repositories
                 Module = reader.IsDBNull(reader.GetOrdinal("Module")) ? null : reader.GetString(reader.GetOrdinal("Module")),
                 IsActive = reader.GetBoolean(reader.GetOrdinal("IsActive")),
                 CreatedAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt")),
+                OrderLevel = reader.IsDBNull(reader.GetOrdinal("OrderLevel")) ? 0 : reader.GetInt32(reader.GetOrdinal("OrderLevel")),
                 TotalChild = reader.GetInt32(reader.GetOrdinal("TotalChild")),
                 TotalSubChild = reader.GetInt32(reader.GetOrdinal("TotalSubChild"))
             };

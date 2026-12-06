@@ -58,6 +58,11 @@ namespace DealerManagement.Service.Services
                     result.Data = model;
                 }
             }
+            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
+            {
+                result.Success = false;
+                result.Message = "A color with this name already exists.";
+            }
             catch (Exception ex)
             {
                 result.Success = false;
@@ -76,6 +81,11 @@ namespace DealerManagement.Service.Services
                 result.Success = deleted;
                 result.Message = deleted ? "Color deleted successfully." : "Color not found.";
                 result.Data = deleted;
+            }
+            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 547)
+            {
+                result.Success = false;
+                result.Message = "Cannot delete this color because it is currently used by one or more products.";
             }
             catch (Exception ex)
             {
@@ -108,6 +118,13 @@ namespace DealerManagement.Service.Services
                 return result;
             }
 
+            if (model.SortOrder < 0)
+            {
+                result.Success = false;
+                result.Message = "Sort Order must be non-negative.";
+                return result;
+            }
+
             try
             {
                 if (model.Operation == "update" && model.ProductSizeID > 0)
@@ -125,6 +142,11 @@ namespace DealerManagement.Service.Services
                     result.Message = "Size added successfully.";
                     result.Data = model;
                 }
+            }
+            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
+            {
+                result.Success = false;
+                result.Message = "A size with this name already exists.";
             }
             catch (Exception ex)
             {
@@ -144,6 +166,11 @@ namespace DealerManagement.Service.Services
                 result.Success = deleted;
                 result.Message = deleted ? "Size deleted successfully." : "Size not found.";
                 result.Data = deleted;
+            }
+            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 547)
+            {
+                result.Success = false;
+                result.Message = "Cannot delete this size because it is currently used by one or more products.";
             }
             catch (Exception ex)
             {
@@ -194,6 +221,11 @@ namespace DealerManagement.Service.Services
                     result.Data = model;
                 }
             }
+            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 2627 || ex.Number == 2601)
+            {
+                result.Success = false;
+                result.Message = "A grade with this name already exists.";
+            }
             catch (Exception ex)
             {
                 result.Success = false;
@@ -212,6 +244,11 @@ namespace DealerManagement.Service.Services
                 result.Success = deleted;
                 result.Message = deleted ? "Grade deleted successfully." : "Grade not found.";
                 result.Data = deleted;
+            }
+            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 547)
+            {
+                result.Success = false;
+                result.Message = "Cannot delete this grade because it is currently used by one or more products.";
             }
             catch (Exception ex)
             {

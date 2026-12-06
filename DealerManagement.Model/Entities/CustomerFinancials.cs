@@ -89,14 +89,14 @@ namespace DealerManagement.Model.Entities
         [Required(ErrorMessage = "Commission Type is required.")]
         [StringLength(50)]
         [Display(Name = "Commission Type")]
-        public string CommissionType { get; set; } = "Monthly Target";
+        public string CommissionType { get; set; } = "Target Incentive";
 
         [StringLength(50)]
         [Display(Name = "Reference No")]
         public string? ReferenceNo { get; set; }
 
         [Required(ErrorMessage = "Commission Amount is required.")]
-        [Range(0, double.MaxValue, ErrorMessage = "Amount must be positive.")]
+        [Range(0.01, double.MaxValue, ErrorMessage = "Commission amount must be greater than zero.")]
         [Display(Name = "Commission Amount")]
         public decimal CommissionAmount { get; set; }
 

@@ -230,8 +230,10 @@
                         url: '/Common/GetProductPrice?productId=' + productId + '&priceType=Dealer',
                         type: 'GET',
                         success: function (res) {
-                            if (res && res.price) {
+                            if (res && res.price !== undefined && res.price !== null) {
                                 row.find('.txtPrice').val(res.price);
+                            } else {
+                                row.find('.txtPrice').val('0.00');
                             }
                             recalculateRow(row);
                         }
@@ -252,7 +254,15 @@
                     return;
                 }
 
+                var ordDate = $('#OrderDate').val();
+                var reqDate = $('#RequiredDate').val();
+                if (ordDate && reqDate && reqDate < ordDate) {
+                    toastr.error("Required Date cannot be earlier than Order Date.");
+                    return;
+                }
+
                 var details = [];
+                var seenProducts = {};
                 var isValid = true;
 
                 $('#tblSODetailsBody tr').each(function () {
@@ -269,8 +279,27 @@
                         return false;
                     }
 
+                    if (seenProducts[prodId]) {
+                        toastr.error("Duplicate product lines are not allowed in the same order.");
+                        isValid = false;
+                        return false;
+                    }
+                    seenProducts[prodId] = true;
+
                     if (qty <= 0) {
                         toastr.error("Quantity must be greater than zero for all rows.");
+                        isValid = false;
+                        return false;
+                    }
+
+                    if (price < 0 || disc < 0 || tax < 0) {
+                        toastr.error("Unit Price, Discount, and Tax cannot be negative.");
+                        isValid = false;
+                        return false;
+                    }
+
+                    if (disc > (qty * price) + tax) {
+                        toastr.error("Discount cannot exceed line subtotal plus tax.");
                         isValid = false;
                         return false;
                     }

@@ -36,6 +36,16 @@ namespace DealerManagement.Service.Services
                     return new ResultModel<Customer> { Status = Status.Fail, Message = "Customer name is required." };
                 }
 
+                if (string.IsNullOrWhiteSpace(model.CustomerType))
+                {
+                    return new ResultModel<Customer> { Status = Status.Fail, Message = "Customer type is required." };
+                }
+
+                if (model.CreditLimit < 0)
+                {
+                    return new ResultModel<Customer> { Status = Status.Fail, Message = "Credit limit must be non-negative." };
+                }
+
                 if (await _repository.ExistsByCodeAsync(model.CustomerCode))
                 {
                     return new ResultModel<Customer> { Status = Status.Fail, Message = "A customer with this code already exists." };
@@ -69,6 +79,16 @@ namespace DealerManagement.Service.Services
                 if (string.IsNullOrWhiteSpace(model.CustomerName))
                 {
                     return new ResultModel<Customer> { Status = Status.Fail, Message = "Customer name is required." };
+                }
+
+                if (string.IsNullOrWhiteSpace(model.CustomerType))
+                {
+                    return new ResultModel<Customer> { Status = Status.Fail, Message = "Customer type is required." };
+                }
+
+                if (model.CreditLimit < 0)
+                {
+                    return new ResultModel<Customer> { Status = Status.Fail, Message = "Credit limit must be non-negative." };
                 }
 
                 if (await _repository.ExistsByCodeAsync(model.CustomerCode, model.CustomerID))

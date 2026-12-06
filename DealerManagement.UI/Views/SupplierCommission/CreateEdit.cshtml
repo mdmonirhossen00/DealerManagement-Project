@@ -72,7 +72,7 @@
 
                     <div class="col-md-3 form-group">
                         @Html.LabelFor(m => m.CommissionAmount) <span class="text-danger">*</span>
-                        @Html.TextBoxFor(m => m.CommissionAmount, new { @class = "form-control form-control-sm text-right", type = "number", step = "any", min = "0", required = "required" })
+                        @Html.TextBoxFor(m => m.CommissionAmount, new { @class = "form-control form-control-sm text-right", type = "number", step = "any", min = "0.01", required = "required" })
                         @Html.ValidationMessageFor(m => m.CommissionAmount, "", new { @class = "text-danger" })
                     </div>
                 </div>

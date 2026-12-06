@@ -11,6 +11,7 @@ namespace DealerManagement.Model.Entities
         [Display(Name = "Size Name")]
         public string SizeName { get; set; } = string.Empty;
 
+        [Range(0, int.MaxValue, ErrorMessage = "Sort Order must be non-negative.")]
         [Display(Name = "Sort Order")]
         public int SortOrder { get; set; } = 0;
 

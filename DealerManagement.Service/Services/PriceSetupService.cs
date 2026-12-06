@@ -22,18 +22,29 @@ namespace DealerManagement.Service.Services
         public Task<PriceSetup?> GetByIdAsync(long id) => _repository.GetByIdAsync(id);
         public Task<(List<PriceSetup> Items, int TotalCount)> GetGridDataAsync(GridOptions options) => _repository.GetGridDataAsync(options);
 
+        private static string? ValidateModel(PriceSetup model)
+        {
+            if (model.ProductID <= 0)
+                return "Product is required.";
+            if (string.IsNullOrWhiteSpace(model.PriceType))
+                return "Price Type is required.";
+            if (model.UnitPrice < 0)
+                return "Unit price must be non-negative.";
+            if (model.EffectiveFrom == default)
+                return "Effective From date is required.";
+            if (model.EffectiveTo.HasValue && model.EffectiveTo.Value.Date < model.EffectiveFrom.Date)
+                return "Effective To date cannot be earlier than Effective From date.";
+            return null;
+        }
+
         public async Task<ResultModel<PriceSetup>> InsertAsync(PriceSetup model)
         {
             try
             {
-                if (model.ProductID <= 0)
+                var err = ValidateModel(model);
+                if (err != null)
                 {
-                    return new ResultModel<PriceSetup> { Status = Status.Fail, Message = "Product is required." };
-                }
-
-                if (model.UnitPrice < 0)
-                {
-                    return new ResultModel<PriceSetup> { Status = Status.Fail, Message = "Unit price must be non-negative." };
+                    return new ResultModel<PriceSetup> { Status = Status.Fail, Message = err };
                 }
 
                 long newId = await _repository.InsertAsync(model);
@@ -56,9 +67,10 @@ namespace DealerManagement.Service.Services
         {
             try
             {
-                if (model.ProductID <= 0)
+                var err = ValidateModel(model);
+                if (err != null)
                 {
-                    return new ResultModel<PriceSetup> { Status = Status.Fail, Message = "Product is required." };
+                    return new ResultModel<PriceSetup> { Status = Status.Fail, Message = err };
                 }
 
                 bool success = await _repository.UpdateAsync(model);

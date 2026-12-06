@@ -1,0 +1,426 @@
+@model DealerManagement.Model.Entities.Menu
+@{
+    var isUpdate = Model.Operation == "update";
+    ViewData["Title"] = isUpdate ? "Edit Menu" : "New Menu";
+    int maxOrderLevel = ViewBag.MaxOrderLevel != null ? (int)ViewBag.MaxOrderLevel : Math.Max(1, Model.OrderLevel);
+    var parentMenus = ViewBag.ParentMenus as List<DealerManagement.Model.Entities.Menu> ?? new List<DealerManagement.Model.Entities.Menu>();
+    bool isSubMenu = Model.ParentId > 0;
+}
+
+@Html.Partial("_Header", new DealerManagement.Model.Common.HeaderModel()
+{
+    HeaderName = (isUpdate ? "Edit" : "Create") + " Menu",
+    BreadCrums = new Dictionary<string, string>()
+    {
+        {"/Menu", "Menu"},
+        {"", isUpdate ? "Edit" : "Create"}
+    }
+})
+
+<link href="~/css/button.css" rel="stylesheet" />
+
+<style>
+    .menu-type-card {
+        border: 2px solid #dee2e6;
+        border-radius: 8px;
+        padding: 12px 16px;
+        cursor: pointer;
+        transition: all 0.18s ease;
+        background: #fff;
+    }
+    .menu-type-card:hover {
+        border-color: #17a2b8;
+        background: #f8fdff;
+    }
+    .menu-type-card.active {
+        border-color: #17a2b8;
+        background: #e8f7fa;
+        box-shadow: 0 2px 8px rgba(23, 162, 184, 0.18);
+    }
+    .icon-chip {
+        cursor: pointer;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        padding: 4px 9px;
+        font-size: 0.85rem;
+        background: #f8f9fa;
+        transition: all 0.15s ease;
+    }
+    .icon-chip:hover, .icon-chip.active {
+        background: #17a2b8;
+        color: #fff;
+        border-color: #17a2b8;
+    }
+    .section-title {
+        font-size: 0.92rem;
+        font-weight: 700;
+        color: #17a2b8;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border-bottom: 1px solid #e9ecef;
+        padding-bottom: 6px;
+        margin-bottom: 14px;
+    }
+    /* Hide native number spinners on OrderLevel since we have - / + buttons */
+    #OrderLevel::-webkit-outer-spin-button,
+    #OrderLevel::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    #OrderLevel[type=number] {
+        -moz-appearance: textfield;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="card">
+        <div class="card-header p-2">
+            <button type="button" class="button btnSave @(isUpdate ? "sslUpdate" : "sslSave")" id="btnSaveMenu">
+                <i class="fas fa-save mr-1"></i> @(isUpdate ? "Update" : "Save")
+            </button>
+            <a href="/Menu/Index" class="btn btn-secondary btn-sm float-right ml-2">
+                <i class="fas fa-arrow-left mr-1"></i> Back to List
+            </a>
+            @if (isUpdate)
+            {
+                <a href="/Menu/Create" class="button NewButton addNewButton float-right">
+                    <i class="fas fa-plus mr-1"></i> New
+                </a>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid">
+    <div class="card card-secondary">
+        <div class="card-header">
+            <h3 class="card-title"><i class="fas fa-sitemap mr-2"></i>Menu &amp; Sub-Menu Setup</h3>
+        </div>
+        <form id="frmMenu">
+            @Html.AntiForgeryToken()
+            @Html.HiddenFor(m => m.Id)
+            @Html.HiddenFor(m => m.Operation)
+
+            <div class="card-body">
+                <!-- Section 1: Menu Type & Placement -->
+                <div class="section-title"><i class="fas fa-layer-group mr-1"></i> 1. Menu Type &amp; Placement</div>
+                <div class="row mb-3">
+                    <div class="col-md-3 mb-2">
+                        <div class="menu-type-card @(!isSubMenu ? "active" : "")" id="cardMainMenu">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-folder fa-lg text-info mr-3"></i>
+                                <div>
+                                    <div class="font-weight-bold">Main Menu</div>
+                                    <small class="text-muted">Top-level sidebar item</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <div class="menu-type-card @(isSubMenu ? "active" : "")" id="cardSubMenu">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-level-up-alt fa-rotate-90 fa-lg text-info mr-3"></i>
+                                <div>
+                                    <div class="font-weight-bold">Sub Menu</div>
+                                    <small class="text-muted">Under a Parent Menu</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 form-group" id="parentMenuGroup" style="@(isSubMenu ? "" : "display:none;")">
+                        @Html.LabelFor(m => m.ParentId, "Select Parent Menu") <span class="text-danger">*</span>
+                        <select id="ParentId" name="ParentId" class="form-control">
+                            <option value="0">-- Top Level (Main Menu) --</option>
+                            @foreach (var pm in parentMenus.Where(p => p.ParentId == 0))
+                            {
+                                <option value="@pm.Id" data-module="@pm.Module" selected="@(Model.ParentId == pm.Id ? "selected" : null)">
+                                    @pm.Name @(string.IsNullOrWhiteSpace(pm.Module) ? "" : $"[{pm.Module}]")
+                                </option>
+                            }
+                            @if (parentMenus.Any(p => p.ParentId > 0))
+                            {
+                                <optgroup label="Sub-Menus (2nd Level)">
+                                    @foreach (var pm in parentMenus.Where(p => p.ParentId > 0))
+                                    {
+                                        <option value="@pm.Id" data-module="@pm.Module" selected="@(Model.ParentId == pm.Id ? "selected" : null)">
+                                            @pm.Name (Parent ID: @pm.ParentId)
+                                        </option>
+                                    }
+                                </optgroup>
+                            }
+                        </select>
+                        <small class="form-text text-muted">Choose which parent menu this sub-menu belongs to.</small>
+                    </div>
+                </div>
+
+                <!-- Section 2: Basic Info & Routing -->
+                <div class="section-title mt-3"><i class="fas fa-link mr-1"></i> 2. Menu Info &amp; Route</div>
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        @Html.LabelFor(m => m.Name) <span class="text-danger">*</span>
+                        @Html.TextBoxFor(m => m.Name, new { @class = "form-control", placeholder = "e.g. Product Setup", required = "required" })
+                        @Html.ValidationMessageFor(m => m.Name, "", new { @class = "text-danger" })
+                    </div>
+
+                    <div class="col-md-4 form-group">
+                        @Html.LabelFor(m => m.Controller)
+                        @Html.TextBoxFor(m => m.Controller, new { @class = "form-control", placeholder = "e.g. ProductSetup (optional for Parent)" })
+                    </div>
+
+                    <div class="col-md-4 form-group">
+                        @Html.LabelFor(m => m.Action)
+                        @Html.TextBoxFor(m => m.Action, new { @class = "form-control", placeholder = "e.g. Index (optional for Parent)" })
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        @Html.LabelFor(m => m.Url)
+                        @Html.TextBoxFor(m => m.Url, new { @class = "form-control", placeholder = "Auto-filled from Controller/Action or #" })
+                        <small class="form-text text-muted">Use <code>#</code> for a parent group with no page link.</small>
+                    </div>
+
+                    <div class="col-md-4 form-group">
+                        @Html.LabelFor(m => m.Module)
+                        @Html.TextBoxFor(m => m.Module, new { @class = "form-control", placeholder = "e.g. Setup, Sales, Purchase, Admin" })
+                    </div>
+
+                    <div class="col-md-4 form-group">
+                        @Html.LabelFor(m => m.IconClass)
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text bg-light" style="min-width: 42px; justify-content: center;">
+                                    <i id="iconPreview" class="@(string.IsNullOrWhiteSpace(Model.IconClass) ? "fas fa-bars" : Model.IconClass)"></i>
+                                </span>
+                            </div>
+                            @Html.TextBoxFor(m => m.IconClass, new { @class = "form-control", placeholder = "e.g. fas fa-bars" })
+                        </div>
+                        <div class="d-flex flex-wrap mt-2" style="gap: 6px;">
+                            <span class="icon-chip" data-icon="fas fa-bars" title="Menu"><i class="fas fa-bars"></i></span>
+                            <span class="icon-chip" data-icon="fas fa-boxes" title="Boxes"><i class="fas fa-boxes"></i></span>
+                            <span class="icon-chip" data-icon="fas fa-users" title="Users"><i class="fas fa-users"></i></span>
+                            <span class="icon-chip" data-icon="fas fa-shopping-cart" title="Sales"><i class="fas fa-shopping-cart"></i></span>
+                            <span class="icon-chip" data-icon="fas fa-truck-loading" title="Purchase"><i class="fas fa-truck-loading"></i></span>
+                            <span class="icon-chip" data-icon="fas fa-wallet" title="Accounts"><i class="fas fa-wallet"></i></span>
+                            <span class="icon-chip" data-icon="fas fa-cogs" title="Settings"><i class="fas fa-cogs"></i></span>
+                            <span class="icon-chip" data-icon="fas fa-file-alt" title="Report"><i class="fas fa-file-alt"></i></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Ordering & Status -->
+                <div class="section-title mt-3"><i class="fas fa-sort-numeric-down mr-1"></i> 3. Ordering &amp; Status</div>
+                <div class="row align-items-center">
+                    <div class="col-md-3 form-group">
+                        @Html.LabelFor(m => m.OrderLevel) <span class="text-danger">*</span>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <button type="button" class="btn btn-outline-info" id="btnOrderLevelDec" title="Decrease Order Level">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                            </div>
+                            <input type="number"
+                                   id="OrderLevel"
+                                   name="OrderLevel"
+                                   class="form-control text-center font-weight-bold"
+                                   value="@Model.OrderLevel"
+                                   min="1"
+                                   max="@maxOrderLevel"
+                                   required />
+                            <div class="input-group-append">
+                                <button type="button" class="btn btn-outline-info" id="btnOrderLevelInc" title="Increase Order Level">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <small class="form-text text-muted">Min: 1, Max: <span id="lblMaxOrderLevel">@maxOrderLevel</span> (Unique)</small>
+                    </div>
+
+                    <div class="col-md-2 form-group">
+                        @Html.LabelFor(m => m.DisplayOrder)
+                        @Html.TextBoxFor(m => m.DisplayOrder, new { @class = "form-control", type = "number", min = "0" })
+                        <small class="form-text text-muted">Fallback order</small>
+                    </div>
+
+                    <div class="col-md-3 form-group">
+                        <label class="d-block">Visibility</label>
+                        <div class="custom-control custom-switch mt-2">
+                            @Html.CheckBoxFor(m => m.IsActive, new { @class = "custom-control-input", id = "customSwitchMenuActive" })
+                            <label class="custom-control-label font-weight-bold" for="customSwitchMenuActive">Active</label>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4 form-group text-md-right">
+                        <a class="btn btn-link btn-sm text-muted" data-toggle="collapse" href="#advancedHierarchy" role="button" aria-expanded="false">
+                            <i class="fas fa-sliders-h mr-1"></i> Advanced Hierarchy (SubParent / SubChild)
+                        </a>
+                    </div>
+                </div>
+
+                <div class="collapse" id="advancedHierarchy">
+                    <div class="row bg-light rounded p-3 mt-1 border">
+                        <div class="col-md-3 form-group mb-0">
+                            @Html.LabelFor(m => m.SubParentId)
+                            @Html.TextBoxFor(m => m.SubParentId, new { @class = "form-control form-control-sm", type = "number", min = "0" })
+                        </div>
+                        <div class="col-md-3 form-group mb-0">
+                            @Html.LabelFor(m => m.SubChildId)
+                            @Html.TextBoxFor(m => m.SubChildId, new { @class = "form-control form-control-sm", type = "number", min = "0" })
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var minOrderLevel = 1;
+            var maxOrderLevel = @maxOrderLevel;
+            var urlManuallyEdited = @(isUpdate && !string.IsNullOrWhiteSpace(Model.Url) ? "true" : "false");
+
+            // Main Menu vs Sub Menu toggle
+            function setMenuType(isSub) {
+                if (isSub) {
+                    $('#cardSubMenu').addClass('active');
+                    $('#cardMainMenu').removeClass('active');
+                    $('#parentMenuGroup').slideDown(150);
+                } else {
+                    $('#cardMainMenu').addClass('active');
+                    $('#cardSubMenu').removeClass('active');
+                    $('#parentMenuGroup').slideUp(150);
+                    $('#ParentId').val('0');
+                    if (!$('#Url').val() && !$('#Controller').val()) {
+                        $('#Url').val('#');
+                    }
+                }
+            }
+
+            $('#cardMainMenu').click(function () { setMenuType(false); });
+            $('#cardSubMenu').click(function () {
+                setMenuType(true);
+                if ($('#Url').val() === '#') {
+                    $('#Url').val('');
+                }
+            });
+
+            // Auto-fill Module from Parent Menu if Module is empty
+            $('#ParentId').on('change', function () {
+                var selectedMod = $(this).find(':selected').data('module');
+                if (selectedMod && !$('#Module').val().trim()) {
+                    $('#Module').val(selectedMod);
+                }
+            });
+
+            // Auto-build Url from Controller & Action
+            $('#Url').on('input', function () {
+                urlManuallyEdited = $(this).val().trim().length > 0;
+            });
+
+            $('#Controller, #Action').on('input', function () {
+                if (urlManuallyEdited) return;
+                var ctrl = $('#Controller').val().trim();
+                var act = $('#Action').val().trim();
+                if (ctrl) {
+                    $('#Url').val('/' + ctrl + '/' + (act || 'Index'));
+                } else {
+                    $('#Url').val('#');
+                }
+            });
+
+            // Live Icon Preview & Quick Chips
+            $('#IconClass').on('input', function () {
+                var cls = $(this).val().trim() || 'fas fa-bars';
+                $('#iconPreview').attr('class', cls);
+            });
+
+            $('.icon-chip').click(function () {
+                var icon = $(this).data('icon');
+                $('#IconClass').val(icon).trigger('input');
+                $('.icon-chip').removeClass('active');
+                $(this).addClass('active');
+            });
+
+            // OrderLevel Increment / Decrement
+            function updateOrderLevelButtons() {
+                var currentVal = parseInt($('#OrderLevel').val(), 10);
+                if (isNaN(currentVal)) {
+                    currentVal = minOrderLevel;
+                }
+                $('#btnOrderLevelDec').prop('disabled', currentVal <= minOrderLevel);
+                $('#btnOrderLevelInc').prop('disabled', currentVal >= maxOrderLevel);
+            }
+
+            $('#btnOrderLevelInc').click(function () {
+                var currentVal = parseInt($('#OrderLevel').val(), 10);
+                if (isNaN(currentVal)) currentVal = minOrderLevel;
+                $('#OrderLevel').val(currentVal < maxOrderLevel ? currentVal + 1 : maxOrderLevel);
+                updateOrderLevelButtons();
+            });
+
+            $('#btnOrderLevelDec').click(function () {
+                var currentVal = parseInt($('#OrderLevel').val(), 10);
+                if (isNaN(currentVal)) currentVal = minOrderLevel;
+                $('#OrderLevel').val(currentVal > minOrderLevel ? currentVal - 1 : minOrderLevel);
+                updateOrderLevelButtons();
+            });
+
+            $('#OrderLevel').on('change input', function () {
+                var val = parseInt($(this).val(), 10);
+                if (!isNaN(val)) {
+                    if (val < minOrderLevel) $(this).val(minOrderLevel);
+                    if (val > maxOrderLevel) $(this).val(maxOrderLevel);
+                }
+                updateOrderLevelButtons();
+            });
+
+            updateOrderLevelButtons();
+
+            // Save / Update
+            $('#btnSaveMenu').click(function () {
+                if ($('#cardSubMenu').hasClass('active') && ($('#ParentId').val() === '0' || !$('#ParentId').val())) {
+                    toastr.warning("Please select a Parent Menu for the Sub Menu.");
+                    $('#ParentId').focus();
+                    return;
+                }
+
+                var form = $('#frmMenu');
+                if (!form[0].checkValidity()) {
+                    form[0].reportValidity();
+                    return;
+                }
+
+                var formData = form.serialize();
+
+                $.ajax({
+                    url: '/Menu/CreateEdit',
+                    type: 'POST',
+                    data: formData,
+                    success: function (res) {
+                        if (res.status === "Success" || res.status === 200 || res.status === "200") {
+                            toastr.success(res.message);
+                            sessionStorage.removeItem("sidebarHtml");
+                            $.get('/Home/_leftSideBar', function (data) {
+                                sessionStorage.setItem("sidebarHtml", data);
+                                $('#partialViewContainer').html(data);
+                            });
+                            if ($('#Operation').val() === 'add' && res.data) {
+                                $('#Id').val(res.data.id);
+                                $('#Operation').val('update');
+                                $('#btnSaveMenu').html('<i class="fas fa-save mr-1"></i> Update').removeClass('sslSave').addClass('sslUpdate');
+                            }
+                        } else {
+                            toastr.error(res.message);
+                        }
+                    },
+                    error: function () {
+                        toastr.error("An unexpected error occurred.");
+                    }
+                });
+            });
+        });
+    </script>
+}

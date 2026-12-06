@@ -78,13 +78,9 @@ namespace DealerManagement.Repository.Repositories
                     ISNULL((SELECT SUM(pdd.EstimatedLoss) FROM dbo.ProductDamageOrBrokenOrMissingDetails pdd WHERE pdd.ProductDamageMasterID = pdm.ProductDamageMasterID), 0) AS TotalLoss
                 FROM dbo.ProductDamageOrBrokenOrMisdingMaster pdm";
 
-            string countQuery = @"SELECT COUNT(1) FROM dbo.ProductDamageOrBrokenOrMisdingMaster pdm";
-
             string filterCondition = options.filter != null ? GridQueryBuilder<ProductDamageMaster>.FilterCondition(options.filter) : "";
-            if (!string.IsNullOrEmpty(filterCondition))
-            {
-                countQuery += " WHERE " + filterCondition;
-            }
+            string countQuery = $"SELECT COUNT(1) FROM ({baseQuery}) T" +
+                                (string.IsNullOrEmpty(filterCondition) ? "" : " WHERE " + filterCondition);
 
             string pagedSql = GridQueryBuilder<ProductDamageMaster>.Query(options, baseQuery, "pdm.ProductDamageMasterID DESC");
 
@@ -208,7 +204,12 @@ namespace DealerManagement.Repository.Repositories
                     cmd.Parameters.Add("@Status", SqlDbType.NVarChar, 20).Value = master.Status;
                     cmd.Parameters.Add("@ProductDamageMasterID", SqlDbType.BigInt).Value = master.ProductDamageMasterID;
 
-                    await cmd.ExecuteNonQueryAsync();
+                    int rows = await cmd.ExecuteNonQueryAsync();
+                    if (rows == 0)
+                    {
+                        await transaction.RollbackAsync();
+                        return false;
+                    }
                 }
 
                 const string deleteDetailsSql = "DELETE FROM dbo.ProductDamageOrBrokenOrMissingDetails WHERE ProductDamageMasterID = @ProductDamageMasterID";

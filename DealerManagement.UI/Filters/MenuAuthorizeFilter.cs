@@ -21,7 +21,7 @@ namespace DealerManagement.UI.Filters
 
         private static readonly HashSet<string> AdminOnlyControllers = new(StringComparer.OrdinalIgnoreCase)
         {
-            "User", "Role", "RoleMenu", "UserMonitoring"
+            "User", "Role", "RoleMenu", "Menu", "UserMonitoring"
         };
 
         private readonly IRoleMenuService _roleMenuService;

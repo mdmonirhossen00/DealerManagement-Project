@@ -3,11 +3,350 @@
     ViewData["Title"] = "Create User";
 }
 
+<style>
+    .user-create-wrapper {
+        padding-bottom: 2rem;
+    }
+
+    .uc-card {
+        border: none;
+        border-radius: 14px;
+        box-shadow: 0 6px 24px rgba(18, 38, 63, 0.07);
+        overflow: hidden;
+        background: #fff;
+    }
+
+    .uc-header-banner {
+        background: linear-gradient(135deg, #1a569d 0%, #2575fc 100%);
+        color: #fff;
+        padding: 1.5rem 1.75rem;
+        position: relative;
+    }
+
+    .uc-header-banner h2 {
+        font-size: 1.35rem;
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: 0.2px;
+    }
+
+    .uc-header-banner p {
+        margin: 0.25rem 0 0;
+        font-size: 0.88rem;
+        opacity: 0.88;
+    }
+
+    /* Profile Preview Card */
+    .uc-profile-card {
+        border: none;
+        border-radius: 14px;
+        box-shadow: 0 6px 24px rgba(18, 38, 63, 0.07);
+        background: #fff;
+        overflow: hidden;
+        position: sticky;
+        top: 76px;
+    }
+
+    .uc-profile-top {
+        background: linear-gradient(135deg, #f4f7fb 0%, #e9f0fa 100%);
+        padding: 2rem 1.25rem 1.5rem;
+        text-align: center;
+        border-bottom: 1px solid #edf2f7;
+    }
+
+    .uc-avatar-dropzone {
+        position: relative;
+        width: 124px;
+        height: 124px;
+        margin: 0 auto 1rem;
+        border-radius: 50%;
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .uc-avatar-dropzone:hover {
+        transform: translateY(-2px);
+    }
+
+    .uc-avatar-dropzone.drag-over {
+        box-shadow: 0 0 0 5px rgba(37, 117, 252, 0.28);
+    }
+
+    .uc-avatar-img {
+        width: 124px;
+        height: 124px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 4px solid #fff;
+        box-shadow: 0 8px 20px rgba(26, 86, 157, 0.18);
+        background: #fff;
+    }
+
+    .uc-avatar-overlay {
+        position: absolute;
+        inset: 4px;
+        border-radius: 50%;
+        background: rgba(18, 38, 63, 0.55);
+        color: #fff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+
+    .uc-avatar-dropzone:hover .uc-avatar-overlay {
+        opacity: 1;
+    }
+
+    .uc-avatar-cam-badge {
+        position: absolute;
+        bottom: 4px;
+        right: 4px;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #1a569d;
+        color: #fff;
+        border: 2.5px solid #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.82rem;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    .uc-live-name {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #1f2d3d;
+        margin-bottom: 0.15rem;
+        word-break: break-word;
+    }
+
+    .uc-live-username {
+        font-size: 0.87rem;
+        color: #6c757d;
+        margin-bottom: 0.75rem;
+    }
+
+    .uc-badge-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.3rem 0.75rem;
+        border-radius: 50px;
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+
+    .uc-badge-role {
+        background: #e7f1ff;
+        color: #1a569d;
+    }
+
+    .uc-badge-active {
+        background: #e6f7ee;
+        color: #198754;
+    }
+
+    .uc-badge-inactive {
+        background: #f1f3f5;
+        color: #6c757d;
+    }
+
+    .uc-tips-box {
+        padding: 1.15rem 1.25rem;
+        font-size: 0.83rem;
+        color: #5a6a7e;
+    }
+
+    .uc-tips-box li {
+        margin-bottom: 0.45rem;
+    }
+
+    .uc-tips-box li:last-child {
+        margin-bottom: 0;
+    }
+
+    /* Form Sections */
+    .uc-section-title {
+        display: flex;
+        align-items: center;
+        font-size: 0.92rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: #1a569d;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1.5px solid #edf2f7;
+    }
+
+    .uc-section-title i {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        background: #e7f1ff;
+        color: #1a569d;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 0.6rem;
+        font-size: 0.82rem;
+    }
+
+    .uc-label {
+        font-weight: 600;
+        font-size: 0.86rem;
+        color: #344767;
+        margin-bottom: 0.35rem;
+    }
+
+    .uc-input-group .input-group-text {
+        background-color: #f8fafc;
+        border: 1.5px solid #dee2e6;
+        border-right: none;
+        color: #6c757d;
+        border-radius: 8px 0 0 8px;
+        min-width: 40px;
+        justify-content: center;
+        transition: border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .uc-input-group .form-control {
+        border: 1.5px solid #dee2e6;
+        border-left: none;
+        border-radius: 0 8px 8px 0;
+        height: calc(2.45rem + 2px);
+        font-size: 0.93rem;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .uc-input-group .form-control.has-right-btn {
+        border-right: none;
+        border-radius: 0;
+    }
+
+    .uc-input-group .uc-eye-btn {
+        background-color: #f8fafc;
+        border: 1.5px solid #dee2e6;
+        border-left: none;
+        border-radius: 0 8px 8px 0;
+        color: #6c757d;
+        padding: 0 0.8rem;
+        cursor: pointer;
+        transition: color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .uc-input-group .uc-eye-btn:hover {
+        color: #1a569d;
+        background-color: #eef4fc;
+    }
+
+    .uc-input-group:focus-within .input-group-text,
+    .uc-input-group:focus-within .form-control,
+    .uc-input-group:focus-within .uc-eye-btn {
+        border-color: #2575fc;
+    }
+
+    .uc-input-group:focus-within .input-group-text {
+        color: #1a569d;
+    }
+
+    .uc-input-group .form-control:focus {
+        box-shadow: none;
+    }
+
+    .uc-input-group:focus-within {
+        box-shadow: 0 0 0 3px rgba(37, 117, 252, 0.14);
+        border-radius: 8px;
+    }
+
+    /* Status Switch Card */
+    .uc-status-box {
+        border: 1.5px solid #d1e7dd;
+        background-color: #f4fbf7;
+        border-radius: 10px;
+        padding: 0.75rem 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        transition: all 0.2s ease;
+        height: calc(2.45rem + 2px);
+    }
+
+    .uc-status-box.inactive {
+        border-color: #dee2e6;
+        background-color: #f8f9fa;
+    }
+
+    /* Password Strength Bar */
+    .uc-strength-track {
+        height: 6px;
+        background: #e9ecef;
+        border-radius: 4px;
+        overflow: hidden;
+        margin-top: 0.45rem;
+    }
+
+    .uc-strength-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 4px;
+        transition: width 0.25s ease, background-color 0.25s ease;
+    }
+
+    /* Footer Buttons */
+    .uc-footer {
+        background: #f8fafc;
+        border-top: 1px solid #edf2f7;
+        padding: 1rem 1.75rem;
+    }
+
+    .btn-uc-primary {
+        background: linear-gradient(135deg, #1a569d 0%, #2575fc 100%);
+        border: none;
+        color: #fff;
+        font-weight: 600;
+        padding: 0.55rem 1.4rem;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(37, 117, 252, 0.25);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-uc-primary:hover {
+        color: #fff;
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(37, 117, 252, 0.35);
+    }
+
+    .btn-uc-secondary {
+        background: #fff;
+        border: 1.5px solid #dee2e6;
+        color: #495057;
+        font-weight: 600;
+        padding: 0.52rem 1.15rem;
+        border-radius: 8px;
+        transition: all 0.15s ease;
+    }
+
+    .btn-uc-secondary:hover {
+        background: #f1f3f5;
+        color: #212529;
+    }
+</style>
+
 <div class="content-header">
     <div class="container-fluid">
-        <div class="row mb-2">
+        <div class="row mb-2 align-items-center">
             <div class="col-sm-6">
-                <h1 class="m-0 text-dark"><i class="fas fa-user-plus mr-2 text-primary"></i> Create User</h1>
+                <h1 class="m-0 text-dark font-weight-bold" style="font-size: 1.5rem;">
+                    <i class="fas fa-user-plus mr-2 text-primary"></i>Create User
+                </h1>
             </div>
             <div class="col-sm-6">
                 <ol class="breadcrumb float-sm-right">
@@ -20,168 +359,491 @@
     </div>
 </div>
 
-<div class="row">
-    <div class="col-lg-8 col-md-10 mx-auto">
-        <div class="card card-outline card-primary shadow-sm">
-            <div class="card-header">
-                <h3 class="card-title font-weight-bold">User Information</h3>
-            </div>
-            <form asp-action="Create" method="post" enctype="multipart/form-data">
+<section class="content user-create-wrapper">
+    <div class="container-fluid">
+        <div class="col-xl-10 col-lg-11 mx-auto px-0">
+            <form asp-action="Create" method="post" enctype="multipart/form-data" id="createUserForm">
                 @Html.AntiForgeryToken()
-                <div class="card-body">
-                    @if (!ViewData.ModelState.IsValid)
-                    {
-                        <div class="alert alert-danger py-2 px-3 mb-3">
-                            <i class="fas fa-exclamation-triangle mr-1"></i>
-                            @Html.ValidationSummary(false, "")
-                        </div>
-                    }
 
-                    <!-- Profile Picture Upload Section -->
-                    <div class="row align-items-center mb-4 p-3 rounded" style="background-color: #f8f9fa; border: 1px dashed #ced4da;">
-                        <div class="col-sm-3 text-center mb-2 mb-sm-0">
-                            <div class="position-relative d-inline-block">
-                                <img id="profilePicturePreview" 
-                                     src="~/AdminLte/dist/img/avatar5.png" 
-                                     alt="Profile Preview" 
-                                     class="img-circle elevation-2" 
-                                     style="width: 100px; height: 100px; object-fit: cover; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.15);" />
-                            </div>
-                        </div>
-                        <div class="col-sm-9">
-                            <label class="font-weight-bold mb-1">
-                                <i class="fas fa-camera mr-1 text-primary"></i> Profile Picture
-                            </label>
-                            <div class="custom-file">
-                                <input type="file" name="profilePictureFile" id="profilePictureFile" class="custom-file-input" accept="image/jpeg,image/png,image/gif,image/webp" />
-                                <label class="custom-file-label" for="profilePictureFile" id="profilePictureFileLabel">Choose photo...</label>
-                            </div>
-                            <div class="d-flex align-items-center justify-content-between mt-1">
-                                <small class="form-text text-muted">Allowed formats: JPG, PNG, GIF, WEBP (Max 5MB).</small>
-                                <button type="button" class="btn btn-outline-danger btn-xs d-none" id="btnResetPicture">
-                                    <i class="fas fa-times mr-1"></i> Remove
-                                </button>
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0 mb-3" style="border-radius: 10px;">
+                        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                        <div class="d-flex align-items-start">
+                            <i class="fas fa-exclamation-circle mt-1 mr-2 fa-lg"></i>
+                            <div>
+                                <strong>Please fix the following errors:</strong>
+                                @Html.ValidationSummary(false, "", new { @class = "mb-0 mt-1 pl-3 small" })
                             </div>
                         </div>
                     </div>
+                }
 
-                    <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label asp-for="UserName">Username <span class="text-danger">*</span></label>
-                            <input asp-for="UserName" class="form-control" placeholder="e.g. jdoe" required />
-                            <span asp-validation-for="UserName" class="text-danger small"></span>
-                        </div>
+                <div class="row">
+                    <!-- Left Column: Live Profile Preview & Photo Upload -->
+                    <div class="col-lg-4 mb-4">
+                        <div class="uc-profile-card">
+                            <div class="uc-profile-top">
+                                <input type="file"
+                                       name="profilePictureFile"
+                                       id="profilePictureFile"
+                                       class="d-none"
+                                       accept="image/jpeg,image/png,image/gif,image/webp" />
 
-                        <div class="col-md-6 form-group">
-                            <label asp-for="FullName">Full Name <span class="text-danger">*</span></label>
-                            <input asp-for="FullName" class="form-control" placeholder="e.g. John Doe" required />
-                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                                <div class="uc-avatar-dropzone" id="avatarDropzone" title="Click or drag & drop a profile photo">
+                                    <img id="profilePicturePreview"
+                                         src="~/AdminLte/dist/img/avatar5.png"
+                                         alt="Profile Preview"
+                                         class="uc-avatar-img" />
+                                    <div class="uc-avatar-overlay">
+                                        <i class="fas fa-cloud-upload-alt fa-lg mb-1"></i>
+                                        <span>Upload Photo</span>
+                                    </div>
+                                    <span class="uc-avatar-cam-badge">
+                                        <i class="fas fa-camera"></i>
+                                    </span>
+                                </div>
+
+                                <div id="liveFullName" class="uc-live-name">
+                                    @(string.IsNullOrWhiteSpace(Model.FullName) ? "New User" : Model.FullName)
+                                </div>
+                                <div id="liveUserName" class="uc-live-username">
+                                    @(string.IsNullOrWhiteSpace(Model.UserName) ? "@username" : "@" + Model.UserName)
+                                </div>
+
+                                <div class="d-flex justify-content-center flex-wrap" style="gap: 0.45rem;">
+                                    <span id="liveRoleBadge" class="uc-badge-pill uc-badge-role">
+                                        <i class="fas fa-user-shield"></i>
+                                        <span>No Role Selected</span>
+                                    </span>
+                                    <span id="liveStatusBadge" class="uc-badge-pill @(Model.IsActive ? "uc-badge-active" : "uc-badge-inactive")">
+                                        <i class="fas @(Model.IsActive ? "fa-check-circle" : "fa-pause-circle")"></i>
+                                        <span>@(Model.IsActive ? "Active" : "Inactive")</span>
+                                    </span>
+                                </div>
+
+                                <div class="mt-3">
+                                    <button type="button" class="btn btn-outline-primary btn-xs px-3" id="btnChoosePicture" style="border-radius: 50px;">
+                                        <i class="fas fa-image mr-1"></i> Choose Photo
+                                    </button>
+                                    <button type="button" class="btn btn-outline-danger btn-xs px-3 d-none ml-1" id="btnResetPicture" style="border-radius: 50px;">
+                                        <i class="fas fa-times mr-1"></i> Remove
+                                    </button>
+                                    <div id="profileFileName" class="small text-muted mt-1 text-truncate px-2"></div>
+                                </div>
+                            </div>
+
+                            <div class="uc-tips-box">
+                                <div class="font-weight-bold text-dark mb-2">
+                                    <i class="fas fa-lightbulb text-warning mr-1"></i> Quick Guidelines
+                                </div>
+                                <ul class="list-unstyled mb-0">
+                                    <li><i class="fas fa-check text-success mr-2"></i>Username must be 3–50 characters.</li>
+                                    <li><i class="fas fa-check text-success mr-2"></i>Use a strong password (min 6 chars).</li>
+                                    <li><i class="fas fa-check text-success mr-2"></i>Photo: JPG, PNG, GIF, WEBP (max 5 MB).</li>
+                                    <li><i class="fas fa-check text-success mr-2"></i>Drag &amp; drop image onto the avatar.</li>
+                                </ul>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label asp-for="Email">Email</label>
-                            <input asp-for="Email" type="email" class="form-control" placeholder="e.g. user@example.com" />
-                            <span asp-validation-for="Email" class="text-danger small"></span>
-                        </div>
+                    <!-- Right Column: Form Details -->
+                    <div class="col-lg-8">
+                        <div class="uc-card">
+                            <div class="uc-header-banner">
+                                <h2><i class="fas fa-id-card mr-2"></i>Account &amp; Personal Details</h2>
+                                <p>Fill in the information below to register a new user account in the system.</p>
+                            </div>
 
-                        <div class="col-md-6 form-group">
-                            <label asp-for="PhoneNumber">Phone Number</label>
-                            <input asp-for="PhoneNumber" class="form-control" placeholder="e.g. 01700000000" />
-                            <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                            <div class="card-body p-4">
+                                <!-- Section 1: Basic Info -->
+                                <div class="uc-section-title">
+                                    <i class="fas fa-user"></i> Basic Information
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6 form-group">
+                                        <label asp-for="UserName" class="uc-label">
+                                            Username <span class="text-danger">*</span>
+                                        </label>
+                                        <div class="input-group uc-input-group">
+                                            <div class="input-group-prepend">
+                                                <span class="input-group-text"><i class="fas fa-at"></i></span>
+                                            </div>
+                                            <input asp-for="UserName" class="form-control" placeholder="e.g. jdoe" autocomplete="off" required />
+                                        </div>
+                                        <span asp-validation-for="UserName" class="text-danger small"></span>
+                                    </div>
+
+                                    <div class="col-md-6 form-group">
+                                        <label asp-for="FullName" class="uc-label">
+                                            Full Name <span class="text-danger">*</span>
+                                        </label>
+                                        <div class="input-group uc-input-group">
+                                            <div class="input-group-prepend">
+                                                <span class="input-group-text"><i class="fas fa-user"></i></span>
+                                            </div>
+                                            <input asp-for="FullName" class="form-control" placeholder="e.g. John Doe" required />
+                                        </div>
+                                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6 form-group">
+                                        <label asp-for="Email" class="uc-label">Email Address</label>
+                                        <div class="input-group uc-input-group">
+                                            <div class="input-group-prepend">
+                                                <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                                            </div>
+                                            <input asp-for="Email" type="email" class="form-control" placeholder="e.g. user@example.com" />
+                                        </div>
+                                        <span asp-validation-for="Email" class="text-danger small"></span>
+                                    </div>
+
+                                    <div class="col-md-6 form-group">
+                                        <label asp-for="PhoneNumber" class="uc-label">Phone Number</label>
+                                        <div class="input-group uc-input-group">
+                                            <div class="input-group-prepend">
+                                                <span class="input-group-text"><i class="fas fa-phone-alt"></i></span>
+                                            </div>
+                                            <input asp-for="PhoneNumber" class="form-control" placeholder="e.g. 01700000000" />
+                                        </div>
+                                        <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                                    </div>
+                                </div>
+
+                                <!-- Section 2: Role & Access -->
+                                <div class="uc-section-title mt-3">
+                                    <i class="fas fa-user-shield"></i> Role &amp; Access Control
+                                </div>
+
+                                <div class="row align-items-start">
+                                    <div class="col-md-6 form-group">
+                                        <label asp-for="RoleID" class="uc-label">Assign Role</label>
+                                        <div class="input-group uc-input-group">
+                                            <div class="input-group-prepend">
+                                                <span class="input-group-text"><i class="fas fa-briefcase"></i></span>
+                                            </div>
+                                            <select asp-for="RoleID" class="form-control" id="RoleID">
+                                                <option value="">-- Select Role --</option>
+                                                @if (ViewBag.Roles != null)
+                                                {
+                                                    foreach (var role in (List<DealerManagement.Model.Common.DropdownModel>)ViewBag.Roles)
+                                                    {
+                                                        <option value="@role.Name" selected="@(Model.RoleID?.ToString() == role.Name)">@role.Value</option>
+                                                    }
+                                                }
+                                            </select>
+                                        </div>
+                                        <span asp-validation-for="RoleID" class="text-danger small"></span>
+                                    </div>
+
+                                    <div class="col-md-6 form-group">
+                                        <label class="uc-label">Account Status</label>
+                                        <div class="uc-status-box @(Model.IsActive ? "" : "inactive")" id="statusBox">
+                                            <div>
+                                                <span class="font-weight-bold text-dark d-block" style="font-size: 0.88rem; line-height: 1.2;">Active Account</span>
+                                                <small class="text-muted" id="statusHelpText" style="font-size: 0.74rem;">
+                                                    @(Model.IsActive ? "User can sign in immediately" : "User login is disabled")
+                                                </small>
+                                            </div>
+                                            <div class="custom-control custom-switch mb-0">
+                                                <input type="checkbox" asp-for="IsActive" class="custom-control-input" id="isActiveSwitch">
+                                                <label class="custom-control-label" for="isActiveSwitch"></label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Section 3: Security -->
+                                <div class="uc-section-title mt-3">
+                                    <i class="fas fa-lock"></i> Security &amp; Password
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6 form-group mb-2">
+                                        <label asp-for="Password" class="uc-label">
+                                            Password <span class="text-danger">*</span>
+                                        </label>
+                                        <div class="input-group uc-input-group">
+                                            <div class="input-group-prepend">
+                                                <span class="input-group-text"><i class="fas fa-key"></i></span>
+                                            </div>
+                                            <input asp-for="Password"
+                                                   type="password"
+                                                   id="Password"
+                                                   class="form-control has-right-btn"
+                                                   placeholder="Minimum 6 characters"
+                                                   autocomplete="new-password"
+                                                   required />
+                                            <div class="input-group-append">
+                                                <button type="button" class="uc-eye-btn toggle-password" data-target="#Password" title="Show/Hide Password">
+                                                    <i class="far fa-eye"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="uc-strength-track">
+                                            <div class="uc-strength-fill" id="passwordStrengthBar"></div>
+                                        </div>
+                                        <div class="d-flex justify-content-between align-items-center mt-1">
+                                            <small id="passwordStrengthText" class="text-muted" style="font-size: 0.76rem;">Enter a password</small>
+                                        </div>
+                                        <span asp-validation-for="Password" class="text-danger small"></span>
+                                    </div>
+
+                                    <div class="col-md-6 form-group mb-2">
+                                        <label asp-for="ConfirmPassword" class="uc-label">
+                                            Confirm Password <span class="text-danger">*</span>
+                                        </label>
+                                        <div class="input-group uc-input-group">
+                                            <div class="input-group-prepend">
+                                                <span class="input-group-text"><i class="fas fa-shield-alt"></i></span>
+                                            </div>
+                                            <input asp-for="ConfirmPassword"
+                                                   type="password"
+                                                   id="ConfirmPassword"
+                                                   class="form-control has-right-btn"
+                                                   placeholder="Re-enter password"
+                                                   autocomplete="new-password"
+                                                   required />
+                                            <div class="input-group-append">
+                                                <button type="button" class="uc-eye-btn toggle-password" data-target="#ConfirmPassword" title="Show/Hide Password">
+                                                    <i class="far fa-eye"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="mt-2">
+                                            <small id="passwordMatchText" class="text-muted" style="font-size: 0.76rem;"></small>
+                                        </div>
+                                        <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="uc-footer d-flex flex-wrap justify-content-between align-items-center" style="gap: 0.75rem;">
+                                <a href="/User/Index" class="btn btn-uc-secondary btn-sm">
+                                    <i class="fas fa-arrow-left mr-1"></i> Back to List
+                                </a>
+                                <div class="d-flex align-items-center" style="gap: 0.6rem;">
+                                    <button type="button" id="btnResetForm" class="btn btn-uc-secondary btn-sm">
+                                        <i class="fas fa-undo mr-1"></i> Reset
+                                    </button>
+                                    <button type="submit" id="btnSubmitUser" class="btn btn-uc-primary btn-sm">
+                                        <i class="fas fa-save mr-1"></i> Create User
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
-
-                    <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label asp-for="RoleID">Assign Role</label>
-                            <select asp-for="RoleID" class="form-control">
-                                <option value="">-- Select Role --</option>
-                                @if (ViewBag.Roles != null)
-                                {
-                                    foreach (var role in (List<DealerManagement.Model.Common.DropdownModel>)ViewBag.Roles)
-                                    {
-                                        <option value="@role.Name" selected="@(Model.RoleID?.ToString() == role.Name)">@role.Value</option>
-                                    }
-                                }
-                            </select>
-                            <span asp-validation-for="RoleID" class="text-danger small"></span>
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label asp-for="Password">Password <span class="text-danger">*</span></label>
-                            <input asp-for="Password" type="password" class="form-control" placeholder="Minimum 6 characters" required />
-                            <span asp-validation-for="Password" class="text-danger small"></span>
-                        </div>
-
-                        <div class="col-md-6 form-group">
-                            <label asp-for="ConfirmPassword">Confirm Password <span class="text-danger">*</span></label>
-                            <input asp-for="ConfirmPassword" type="password" class="form-control" placeholder="Re-enter password" required />
-                            <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <div class="custom-control custom-switch">
-                            <input type="checkbox" asp-for="IsActive" class="custom-control-input" id="isActiveSwitch">
-                            <label class="custom-control-label" for="isActiveSwitch">Active Account</label>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card-footer bg-light d-flex justify-content-between">
-                    <a href="/User/Index" class="btn btn-secondary btn-sm">
-                        <i class="fas fa-arrow-left mr-1"></i> Back to List
-                    </a>
-                    <button type="submit" class="btn btn-primary btn-sm">
-                        <i class="fas fa-save mr-1"></i> Save User
-                    </button>
                 </div>
             </form>
         </div>
     </div>
-</div>
+</section>
 
 @section Scripts {
     <script>
         $(document).ready(function () {
             var defaultAvatar = '/AdminLte/dist/img/avatar5.png';
+            var $fileInput = $('#profilePictureFile');
+            var $dropzone = $('#avatarDropzone');
 
-            $('#profilePictureFile').on('change', function (e) {
-                var file = this.files[0];
-                if (file) {
-                    if (file.size > 5 * 1024 * 1024) {
-                        if (typeof toastr !== 'undefined') {
-                            toastr.error('Profile picture file size cannot exceed 5 MB.');
-                        } else {
-                            alert('Profile picture file size cannot exceed 5 MB.');
-                        }
-                        this.value = '';
-                        return;
+            function handleImageFile(file) {
+                if (!file) return;
+
+                var validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+                if (validTypes.indexOf(file.type) === -1) {
+                    if (typeof toastr !== 'undefined') {
+                        toastr.error('Only JPG, PNG, GIF, or WEBP images are allowed.');
+                    } else {
+                        alert('Only JPG, PNG, GIF, or WEBP images are allowed.');
                     }
+                    $fileInput.val('');
+                    return;
+                }
 
-                    $('#profilePictureFileLabel').text(file.name);
+                if (file.size > 5 * 1024 * 1024) {
+                    if (typeof toastr !== 'undefined') {
+                        toastr.error('Profile picture file size cannot exceed 5 MB.');
+                    } else {
+                        alert('Profile picture file size cannot exceed 5 MB.');
+                    }
+                    $fileInput.val('');
+                    return;
+                }
 
-                    var reader = new FileReader();
-                    reader.onload = function (event) {
-                        $('#profilePicturePreview').attr('src', event.target.result);
-                    };
-                    reader.readAsDataURL(file);
+                $('#profileFileName').text(file.name);
+                var reader = new FileReader();
+                reader.onload = function (event) {
+                    $('#profilePicturePreview').attr('src', event.target.result);
+                };
+                reader.readAsDataURL(file);
+                $('#btnResetPicture').removeClass('d-none');
+            }
 
-                    $('#btnResetPicture').removeClass('d-none');
+            // Click dropzone or Choose Photo button
+            $dropzone.on('click', function () {
+                $fileInput.trigger('click');
+            });
+            $('#btnChoosePicture').on('click', function () {
+                $fileInput.trigger('click');
+            });
+
+            $fileInput.on('change', function () {
+                if (this.files && this.files[0]) {
+                    handleImageFile(this.files[0]);
                 }
             });
 
-            $('#btnResetPicture').on('click', function () {
-                $('#profilePictureFile').val('');
-                $('#profilePictureFileLabel').text('Choose photo...');
+            // Drag & Drop support on avatar
+            $dropzone.on('dragover dragenter', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                $(this).addClass('drag-over');
+            });
+            $dropzone.on('dragleave drop', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                $(this).removeClass('drag-over');
+            });
+            $dropzone.on('drop', function (e) {
+                var files = e.originalEvent.dataTransfer.files;
+                if (files && files.length > 0) {
+                    $fileInput[0].files = files;
+                    handleImageFile(files[0]);
+                }
+            });
+
+            function resetPicture() {
+                $fileInput.val('');
+                $('#profileFileName').text('');
                 $('#profilePicturePreview').attr('src', defaultAvatar);
-                $(this).addClass('d-none');
+                $('#btnResetPicture').addClass('d-none');
+            }
+            $('#btnResetPicture').on('click', resetPicture);
+
+            // Live Preview Updates
+            $('#FullName').on('input', function () {
+                var val = $(this).val().trim();
+                $('#liveFullName').text(val || 'New User');
+            });
+
+            $('#UserName').on('input', function () {
+                var val = $(this).val().trim();
+                $('#liveUserName').text(val ? '@@' + val : '@@username');
+            });
+
+            function syncRoleBadge() {
+                var $opt = $('#RoleID option:selected');
+                var text = $('#RoleID').val() ? $opt.text().trim() : 'No Role Selected';
+                $('#liveRoleBadge span').text(text);
+            }
+            $('#RoleID').on('change', syncRoleBadge);
+            syncRoleBadge();
+
+            function syncStatusUI() {
+                var isActive = $('#isActiveSwitch').is(':checked');
+                var $badge = $('#liveStatusBadge');
+                var $box = $('#statusBox');
+
+                if (isActive) {
+                    $badge.removeClass('uc-badge-inactive').addClass('uc-badge-active');
+                    $badge.find('i').attr('class', 'fas fa-check-circle');
+                    $badge.find('span').text('Active');
+                    $box.removeClass('inactive');
+                    $('#statusHelpText').text('User can sign in immediately');
+                } else {
+                    $badge.removeClass('uc-badge-active').addClass('uc-badge-inactive');
+                    $badge.find('i').attr('class', 'fas fa-pause-circle');
+                    $badge.find('span').text('Inactive');
+                    $box.addClass('inactive');
+                    $('#statusHelpText').text('User login is disabled');
+                }
+            }
+            $('#isActiveSwitch').on('change', syncStatusUI);
+            syncStatusUI();
+
+            // Show / Hide Password Toggle
+            $('.toggle-password').on('click', function () {
+                var target = $($(this).data('target'));
+                var $icon = $(this).find('i');
+                if (target.attr('type') === 'password') {
+                    target.attr('type', 'text');
+                    $icon.removeClass('fa-eye').addClass('fa-eye-slash');
+                } else {
+                    target.attr('type', 'password');
+                    $icon.removeClass('fa-eye-slash').addClass('fa-eye');
+                }
+            });
+
+            // Password Strength & Match Checker
+            function checkPasswordStrength(pwd) {
+                var score = 0;
+                if (!pwd) return { score: 0, label: 'Enter a password', color: '#e9ecef', textClass: 'text-muted' };
+                if (pwd.length >= 6) score++;
+                if (pwd.length >= 10) score++;
+                if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) score++;
+                if (/\d/.test(pwd)) score++;
+                if (/[^A-Za-z0-9]/.test(pwd)) score++;
+
+                if (pwd.length < 6 || score <= 1) {
+                    return { score: 25, label: 'Weak (min 6 characters)', color: '#dc3545', textClass: 'text-danger' };
+                } else if (score === 2) {
+                    return { score: 50, label: 'Fair', color: '#fd7e14', textClass: 'text-warning' };
+                } else if (score === 3 || score === 4) {
+                    return { score: 75, label: 'Good', color: '#17a2b8', textClass: 'text-info' };
+                }
+                return { score: 100, label: 'Strong password', color: '#28a745', textClass: 'text-success' };
+            }
+
+            function checkPasswordMatch() {
+                var pwd = $('#Password').val();
+                var confirm = $('#ConfirmPassword').val();
+                var $match = $('#passwordMatchText');
+
+                if (!confirm) {
+                    $match.html('').attr('class', 'text-muted');
+                    return;
+                }
+                if (pwd === confirm) {
+                    $match.html('<i class="fas fa-check-circle mr-1"></i>Passwords match').attr('class', 'text-success font-weight-bold');
+                } else {
+                    $match.html('<i class="fas fa-times-circle mr-1"></i>Passwords do not match').attr('class', 'text-danger font-weight-bold');
+                }
+            }
+
+            $('#Password').on('input', function () {
+                var res = checkPasswordStrength($(this).val());
+                $('#passwordStrengthBar').css({ width: res.score + '%', backgroundColor: res.color });
+                $('#passwordStrengthText').text(res.label).attr('class', res.textClass);
+                checkPasswordMatch();
+            });
+
+            $('#ConfirmPassword').on('input', checkPasswordMatch);
+
+            // Reset Form
+            $('#btnResetForm').on('click', function () {
+                $('#createUserForm')[0].reset();
+                resetPicture();
+                $('#liveFullName').text('New User');
+                $('#liveUserName').text('@@username');
+                $('#passwordStrengthBar').css({ width: '0%' });
+                $('#passwordStrengthText').text('Enter a password').attr('class', 'text-muted');
+                $('#passwordMatchText').html('');
+                syncRoleBadge();
+                syncStatusUI();
+            });
+
+            // Prevent double submit
+            $('#createUserForm').on('submit', function () {
+                if (this.checkValidity()) {
+                    var $btn = $('#btnSubmitUser');
+                    $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Creating...');
+                }
             });
         });
     </script>
 }
-

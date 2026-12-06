@@ -28,38 +28,43 @@ namespace DealerManagement.Service.Services
             return await _repo.GetGridDataAsync(options);
         }
 
-        public async Task<ResultModel<SampleDeliveryMaster>> InsertAsync(SampleDeliveryMaster master)
+        private static string? ValidateSample(SampleDeliveryMaster master, bool isUpdate)
         {
-            var result = new ResultModel<SampleDeliveryMaster>();
-
+            if (isUpdate && master.SampleDeliveryID <= 0)
+                return "Invalid Sample Delivery ID.";
             if (string.IsNullOrWhiteSpace(master.SampleDeliveryNo))
-            {
-                result.Success = false;
-                result.Message = "Sample Delivery Number is required.";
-                return result;
-            }
-
+                return "Sample Delivery Number is required.";
+            if (master.DeliveryDate == default)
+                return "Delivery Date is required.";
             if (master.DetailsList == null || master.DetailsList.Count == 0)
-            {
-                result.Success = false;
-                result.Message = "Please add at least one sample item.";
-                return result;
-            }
+                return "Please add at least one sample item.";
 
+            var seenProducts = new HashSet<int>();
             foreach (var item in master.DetailsList)
             {
                 if (item.ProductID <= 0)
-                {
-                    result.Success = false;
-                    result.Message = "Valid product is required for each line.";
-                    return result;
-                }
+                    return "Valid product is required for each line.";
+                if (!seenProducts.Add(item.ProductID))
+                    return "Duplicate product lines are not allowed in the same sample delivery.";
                 if (item.Quantity <= 0)
-                {
-                    result.Success = false;
-                    result.Message = "Quantity must be greater than zero.";
-                    return result;
-                }
+                    return "Quantity must be greater than zero.";
+                if (item.UnitCost.HasValue && item.UnitCost.Value < 0)
+                    return "Unit Cost cannot be negative.";
+                if (item.IsReturnable && item.ExpectedReturnDate.HasValue && item.ExpectedReturnDate.Value.Date < master.DeliveryDate.Date)
+                    return "Expected Return Date cannot be earlier than Delivery Date.";
+            }
+            return null;
+        }
+
+        public async Task<ResultModel<SampleDeliveryMaster>> InsertAsync(SampleDeliveryMaster master)
+        {
+            var result = new ResultModel<SampleDeliveryMaster>();
+            var err = ValidateSample(master, false);
+            if (err != null)
+            {
+                result.Success = false;
+                result.Message = err;
+                return result;
             }
 
             if (await _repo.ExistsByNoAsync(master.SampleDeliveryNo))
@@ -89,42 +94,12 @@ namespace DealerManagement.Service.Services
         public async Task<ResultModel<SampleDeliveryMaster>> UpdateAsync(SampleDeliveryMaster master)
         {
             var result = new ResultModel<SampleDeliveryMaster>();
-
-            if (master.SampleDeliveryID <= 0)
+            var err = ValidateSample(master, true);
+            if (err != null)
             {
                 result.Success = false;
-                result.Message = "Invalid Sample Delivery ID.";
+                result.Message = err;
                 return result;
-            }
-
-            if (string.IsNullOrWhiteSpace(master.SampleDeliveryNo))
-            {
-                result.Success = false;
-                result.Message = "Sample Delivery Number is required.";
-                return result;
-            }
-
-            if (master.DetailsList == null || master.DetailsList.Count == 0)
-            {
-                result.Success = false;
-                result.Message = "Please add at least one sample item.";
-                return result;
-            }
-
-            foreach (var item in master.DetailsList)
-            {
-                if (item.ProductID <= 0)
-                {
-                    result.Success = false;
-                    result.Message = "Valid product is required for each line.";
-                    return result;
-                }
-                if (item.Quantity <= 0)
-                {
-                    result.Success = false;
-                    result.Message = "Quantity must be greater than zero.";
-                    return result;
-                }
             }
 
             if (await _repo.ExistsByNoAsync(master.SampleDeliveryNo, master.SampleDeliveryID))

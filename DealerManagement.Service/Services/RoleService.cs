@@ -212,6 +212,14 @@ namespace DealerManagement.Service.Services
                     Data = deleted
                 };
             }
+            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 547)
+            {
+                return new ResultModel<bool>
+                {
+                    Status = Status.Fail,
+                    Message = "Cannot delete this role because it is currently assigned to one or more users or permissions."
+                };
+            }
             catch (Exception ex)
             {
                 return new ResultModel<bool>

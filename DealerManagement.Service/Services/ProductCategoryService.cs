@@ -125,7 +125,7 @@ namespace DealerManagement.Service.Services
                     Data = success
                 };
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 return new ResultModel<bool>
                 {
