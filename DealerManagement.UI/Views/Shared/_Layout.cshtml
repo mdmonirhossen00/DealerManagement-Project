@@ -34,12 +34,16 @@
         .main-header {
             border-bottom: 1px solid #dee2e6;
         }
+        .main-sidebar {
+            background-color: #212529 !important;
+        }
         .brand-link {
             font-size: 1.15rem;
             font-weight: 600;
             text-align: center;
-            background-color: #343a40;
+            background-color: #212529;
             color: #fff !important;
+            border-bottom: 1px solid #343a40 !important;
         }
         .leftSidebar {
             height: calc(100vh - 80px) !important;
@@ -64,8 +68,8 @@
             color: #fff !important;
         }
         .nav-sidebar .nav-treeview .nav-link.active {
-            background-color: rgba(255, 255, 255, .95) !important;
-            color: #1f2d3d !important;
+            background-color: rgba(255, 255, 255, .2) !important;
+            color: #fff !important;
             font-weight: 600 !important;
         }
         /* Fix unnecessary gap between brand-link and sidebar menu */
@@ -73,7 +77,7 @@
             margin-top: 0 !important;
             padding-top: 0.25rem !important;
         }
-        /* Remove gap under expanded nested menu & disable blue hover */
+        /* Remove gap under expanded nested menu & use dark sidebar theme */
         .leftSidebar .nav-sidebar .nav-treeview {
             margin: 0 !important;
             padding: 0 !important;
@@ -88,20 +92,35 @@
         .leftSidebar .nav-sidebar .nav-link p {
             margin: 0 !important;
         }
+        .leftSidebar .nav-sidebar > .nav-item > a.nav-link:not(.treeview-expanded) {
+            background-color: transparent !important;
+            color: #c2c7d0 !important;
+        }
         .leftSidebar .nav-sidebar > .nav-item > a.nav-link:not(.treeview-expanded):hover,
         .leftSidebar .nav-sidebar > .nav-item > a.nav-link:not(.treeview-expanded):focus {
-            background-color: #fff !important;
-            color: #000 !important;
+            background-color: rgba(255, 255, 255, 0.1) !important;
+            color: #fff !important;
         }
         [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link,
+        ul.nav-sidebar .nav-treeview .nav-treeview a {
+            background-color: rgba(255, 255, 255, 0.04) !important;
+            color: #c2c7d0 !important;
+            margin-left: 0 !important;
+            width: 100% !important;
+        }
         [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link:hover,
         [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link:focus,
-        [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link.active,
-        [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link.active:hover,
-        ul.nav-sidebar .nav-treeview .nav-treeview a,
         ul.nav-sidebar .nav-treeview .nav-treeview a:hover {
-            background-color: #fff !important;
-            color: #000 !important;
+            background-color: rgba(255, 255, 255, 0.12) !important;
+            color: #fff !important;
+            margin-left: 0 !important;
+            width: 100% !important;
+        }
+        [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link.active,
+        [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link.active:hover {
+            background-color: rgba(255, 255, 255, 0.2) !important;
+            color: #fff !important;
+            font-weight: 600 !important;
             margin-left: 0 !important;
             width: 100% !important;
         }
@@ -353,7 +372,7 @@
             });
           
             // Load Dynamic Sidebar Menu (scoped to authenticated user)
-            const SIDEBAR_CACHE_VERSION = "v4";
+            const SIDEBAR_CACHE_VERSION = "v5";
             let currentUserId = '@User.FindFirst(ClaimTypes.NameIdentifier)?.Value';
             let cachedUserId = sessionStorage.getItem("sidebarUserId");
             let cachedVersion = sessionStorage.getItem("sidebarVersion");

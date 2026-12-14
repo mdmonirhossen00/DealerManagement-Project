@@ -1,22 +1,40 @@
 @model List<DealerManagement.Model.Entities.Menu>
 
 <style>
-    /* Disable blue hover background/color and keep normal white background & existing text color */
+    /* Dark sidebar navigation items */
+    .leftSidebar .nav-sidebar > .nav-item > a.nav-link:not(.treeview-expanded) {
+        background-color: transparent !important;
+        color: #c2c7d0 !important;
+    }
+
     .leftSidebar .nav-sidebar > .nav-item > a.nav-link:not(.treeview-expanded):hover,
     .leftSidebar .nav-sidebar > .nav-item > a.nav-link:not(.treeview-expanded):focus {
-        background-color: #fff !important;
-        color: #000 !important;
+        background-color: rgba(255, 255, 255, 0.1) !important;
+        color: #fff !important;
     }
 
     [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link,
+    ul.nav-sidebar .nav-treeview .nav-treeview a {
+        background-color: rgba(255, 255, 255, 0.04) !important;
+        color: #c2c7d0 !important;
+        margin-left: 0 !important;
+        width: 100% !important;
+    }
+
     [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link:hover,
     [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link:focus,
-    [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link.active,
-    [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link.active:hover,
-    ul.nav-sidebar .nav-treeview .nav-treeview a,
     ul.nav-sidebar .nav-treeview .nav-treeview a:hover {
-        background-color: #fff !important;
-        color: #000 !important;
+        background-color: rgba(255, 255, 255, 0.12) !important;
+        color: #fff !important;
+        margin-left: 0 !important;
+        width: 100% !important;
+    }
+
+    [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link.active,
+    [class*=sidebar-dark-] .leftSidebar .nav-sidebar > .nav-item > .nav-treeview > li > a.nav-link.active:hover {
+        background-color: rgba(255, 255, 255, 0.2) !important;
+        color: #fff !important;
+        font-weight: 600 !important;
         margin-left: 0 !important;
         width: 100% !important;
     }
@@ -62,8 +80,8 @@
     }
 
     .nav-sidebar .nav-treeview .nav-link.active {
-        background-color: rgba(255, 255, 255, .9) !important;
-        color: #343a40 !important;
+        background-color: rgba(255, 255, 255, .2) !important;
+        color: #fff !important;
         font-weight: 600;
     }
 </style>
