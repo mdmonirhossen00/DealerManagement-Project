@@ -57,6 +57,7 @@ builder.Services.AddScoped<IProductDamageRepository, ProductDamageRepository>();
 builder.Services.AddScoped<ICustomerFinancialRepository, CustomerFinancialRepository>();
 builder.Services.AddScoped<ISupplierFinancialRepository, SupplierFinancialRepository>();
 builder.Services.AddScoped<IUserMonitoringRepository, UserMonitoringRepository>();
+builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
 
 // Register Services
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -90,6 +91,7 @@ builder.Services.AddScoped<IProductDamageService, ProductDamageService>();
 builder.Services.AddScoped<ICustomerFinancialService, CustomerFinancialService>();
 builder.Services.AddScoped<ISupplierFinancialService, SupplierFinancialService>();
 builder.Services.AddScoped<IUserMonitoringService, UserMonitoringService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 
 // Background service to detect inactive/disconnected user sessions
 builder.Services.AddHostedService<SessionTimeoutBackgroundService>();

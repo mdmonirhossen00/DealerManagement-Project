@@ -1,12 +1,13 @@
 @{
     ViewData["Title"] = "Dashboard";
+    var currentYear = DateTime.Today.Year;
 }
 
 <div class="content-header">
     <div class="container-fluid">
         <div class="row mb-2">
             <div class="col-sm-6">
-                <h1 class="m-0 text-dark"><i class="fas fa-tachometer-alt mr-2 text-primary"></i> Dashboard</h1>
+                <h1 class="m-0 text-dark"><i class="fas fa-tachometer-alt mr-2 text-primary"></i> Executive Dashboard</h1>
             </div>
             <div class="col-sm-6">
                 <ol class="breadcrumb float-sm-right">
@@ -18,75 +19,498 @@
     </div>
 </div>
 
-<div class="row">
-    <!-- Welcome Card -->
-    <div class="col-12 mb-3">
-        <div class="card card-primary card-outline shadow-sm">
-            <div class="card-body">
-                <h4><i class="fas fa-hand-wave mr-2 text-warning"></i> Welcome, <strong>@User.Identity?.Name</strong>!</h4>
-                <p class="text-muted mb-0">Dealer Management Software is up and running. Follow the sidebar navigation to manage users and access system features.</p>
+<div class="container-fluid">
+    <!-- Filter Bar -->
+    <div class="card card-outline card-primary shadow-sm mb-3">
+        <div class="card-body py-2">
+            <div class="row align-items-end">
+                <div class="col-md-2 col-sm-6 mb-2 mb-md-0">
+                    <label class="small font-weight-bold mb-1">Year</label>
+                    <select id="dashYear" class="form-control form-control-sm">
+                        @for (int y = currentYear; y >= currentYear - 4; y--)
+                        {
+                            <option value="@y" selected="@(y == currentYear ? "selected" : null)">@y</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 col-sm-6 mb-2 mb-md-0">
+                    <label class="small font-weight-bold mb-1">Month</label>
+                    <select id="dashMonth" class="form-control form-control-sm">
+                        <option value="">All Months</option>
+                        @for (int m = 1; m <= 12; m++)
+                        {
+                            <option value="@m">@System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(m)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 col-sm-6 mb-2 mb-md-0">
+                    <label class="small font-weight-bold mb-1">From Date</label>
+                    <input type="date" id="dashFromDate" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-2 col-sm-6 mb-2 mb-md-0">
+                    <label class="small font-weight-bold mb-1">To Date</label>
+                    <input type="date" id="dashToDate" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-4 col-sm-12">
+                    <button type="button" id="btnApplyFilter" class="btn btn-primary btn-sm mr-1">
+                        <i class="fas fa-filter mr-1"></i> Apply Filter
+                    </button>
+                    <button type="button" id="btnResetFilter" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-sync-alt mr-1"></i> Reset
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Quick Stat Cards -->
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-info shadow-sm">
-            <div class="inner">
-                <h3>Users</h3>
-                <p>User Management</p>
+    <!-- Primary KPI Cards -->
+    <div class="row">
+        <div class="col-lg-3 col-6">
+            <div class="small-box bg-info shadow-sm">
+                <div class="inner">
+                    <h3 id="kpiSalesAmt">0.00</h3>
+                    <p>Sales Orders (<span id="kpiSalesCount">0</span>)</p>
+                    <small class="d-block">Today: <span id="kpiSalesToday">0</span> | Pending: <span id="kpiSalesPending">0</span></small>
+                </div>
+                <div class="icon"><i class="fas fa-shopping-cart"></i></div>
+                <a href="/CustomerOrder/Index" class="small-box-footer">View Orders <i class="fas fa-arrow-circle-right"></i></a>
             </div>
-            <div class="icon">
-                <i class="fas fa-users"></i>
+        </div>
+
+        <div class="col-lg-3 col-6">
+            <div class="small-box bg-primary shadow-sm">
+                <div class="inner">
+                    <h3 id="kpiPurchaseAmt">0.00</h3>
+                    <p>Purchase Orders (<span id="kpiPurchaseCount">0</span>)</p>
+                    <small class="d-block">Today: <span id="kpiPurchaseToday">0</span> | Pending: <span id="kpiPurchasePending">0</span></small>
+                </div>
+                <div class="icon"><i class="fas fa-file-invoice-dollar"></i></div>
+                <a href="/PurchaseOrder/Index" class="small-box-footer">View Purchases <i class="fas fa-arrow-circle-right"></i></a>
             </div>
-            <a href="/User/Index" class="small-box-footer">
-                Manage Users <i class="fas fa-arrow-circle-right"></i>
-            </a>
+        </div>
+
+        <div class="col-lg-3 col-6">
+            <div class="small-box bg-success shadow-sm">
+                <div class="inner">
+                    <h3 id="kpiCollectionAmt">0.00</h3>
+                    <p>Dealer Collections (<span id="kpiCollectionCount">0</span>)</p>
+                    <small class="d-block">This Month: <span id="kpiCollectionMonth">0.00</span></small>
+                </div>
+                <div class="icon"><i class="fas fa-hand-holding-usd"></i></div>
+                <a href="/CustomerDeposit/Index" class="small-box-footer">View Collections <i class="fas fa-arrow-circle-right"></i></a>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-6">
+            <div class="small-box bg-warning shadow-sm">
+                <div class="inner">
+                    <h3 id="kpiPaymentAmt">0.00</h3>
+                    <p>Supplier Payments (<span id="kpiPaymentCount">0</span>)</p>
+                    <small class="d-block">This Month: <span id="kpiPaymentMonth">0.00</span></small>
+                </div>
+                <div class="icon"><i class="fas fa-money-check-alt"></i></div>
+                <a href="/SupplierDeposit/Index" class="small-box-footer">View Payments <i class="fas fa-arrow-circle-right"></i></a>
+            </div>
         </div>
     </div>
 
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-success shadow-sm">
-            <div class="inner">
-                <h3>35</h3>
-                <p>Database Tables</p>
+    <!-- Master & Operational Info Boxes -->
+    <div class="row">
+        <div class="col-md-3 col-sm-6 col-12">
+            <div class="info-box shadow-sm">
+                <span class="info-box-icon bg-teal"><i class="fas fa-user-tie"></i></span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Active Dealers / Customers</span>
+                    <span class="info-box-number" id="mstCustomers">0</span>
+                </div>
             </div>
-            <div class="icon">
-                <i class="fas fa-database"></i>
+        </div>
+        <div class="col-md-3 col-sm-6 col-12">
+            <div class="info-box shadow-sm">
+                <span class="info-box-icon bg-indigo"><i class="fas fa-truck-loading"></i></span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Active Suppliers</span>
+                    <span class="info-box-number" id="mstSuppliers">0</span>
+                </div>
             </div>
-            <span class="small-box-footer">
-                DealerManagementDB <i class="fas fa-check-circle"></i>
-            </span>
+        </div>
+        <div class="col-md-3 col-sm-6 col-12">
+            <div class="info-box shadow-sm">
+                <span class="info-box-icon bg-purple"><i class="fas fa-boxes"></i></span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Active Products</span>
+                    <span class="info-box-number" id="mstProducts">0</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 col-12">
+            <div class="info-box shadow-sm">
+                <span class="info-box-icon bg-danger"><i class="fas fa-exclamation-triangle"></i></span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Damage Loss (Filtered)</span>
+                    <span class="info-box-number" id="kpiDamageAmt">0.00</span>
+                </div>
+            </div>
         </div>
     </div>
 
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-warning shadow-sm">
-            <div class="inner">
-                <h3>ADO.NET</h3>
-                <p>Database Engine</p>
+    <!-- Charts Row -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card card-outline card-primary shadow-sm">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-chart-bar mr-1"></i> Monthly Sales vs Purchase vs Collections (<span id="chartYearLabel">@currentYear</span>)</h3>
+                </div>
+                <div class="card-body">
+                    <canvas id="monthlyTrendChart" style="min-height: 280px; height: 280px; max-height: 280px; width: 100%;"></canvas>
+                </div>
             </div>
-            <div class="icon">
-                <i class="fas fa-bolt"></i>
+        </div>
+        <div class="col-lg-4">
+            <div class="card card-outline card-info shadow-sm">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-chart-pie mr-1"></i> Sales Order Status</h3>
+                </div>
+                <div class="card-body">
+                    <canvas id="orderStatusChart" style="min-height: 280px; height: 280px; max-height: 280px; width: 100%;"></canvas>
+                </div>
             </div>
-            <span class="small-box-footer">
-                High Performance & Raw SQL <i class="fas fa-check"></i>
-            </span>
         </div>
     </div>
 
-    <div class="col-lg-3 col-6">
-        <div class="small-box bg-danger shadow-sm">
-            <div class="inner">
-                <h3>Kendo UI</h3>
-                <p>Grid & Form Controls</p>
+    <!-- Module-Wise Summary Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card card-outline card-secondary shadow-sm">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-list-alt mr-1"></i> Module-Wise Operational Summary</h3>
+                </div>
+                <div class="card-body table-responsive p-0">
+                    <table class="table table-hover table-striped table-sm mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>Module</th>
+                                <th class="text-right">Records</th>
+                                <th class="text-right">Today</th>
+                                <th class="text-right">This Month</th>
+                                <th class="text-right">Pending / Draft</th>
+                                <th class="text-right">Approved / Posted</th>
+                                <th class="text-right">Cancelled</th>
+                                <th class="text-right">Total Qty</th>
+                                <th class="text-right">Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="moduleSummaryBody">
+                            <tr><td colspan="9" class="text-center text-muted py-3">Loading dashboard data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
-            <div class="icon">
-                <i class="fas fa-table"></i>
+        </div>
+    </div>
+
+    <!-- Top Entities & Recent Transactions -->
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="card card-outline card-success shadow-sm">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-award mr-1"></i> Top 5 Dealers / Customers (By Order Value)</h3>
+                </div>
+                <div class="card-body table-responsive p-0">
+                    <table class="table table-sm table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <th>Customer Name</th>
+                                <th class="text-right">Orders</th>
+                                <th class="text-right">Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topCustomersBody"></tbody>
+                    </table>
+                </div>
             </div>
-            <span class="small-box-footer">
-                ShampanERP Reused <i class="fas fa-check-circle"></i>
-            </span>
+        </div>
+        <div class="col-lg-6">
+            <div class="card card-outline card-warning shadow-sm">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-star mr-1"></i> Top 5 Ordered Products (By Quantity)</h3>
+                </div>
+                <div class="card-body table-responsive p-0">
+                    <table class="table table-sm table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th class="text-right">Order Lines</th>
+                                <th class="text-right">Total Qty</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topProductsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card card-outline card-dark shadow-sm">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-history mr-1"></i> Recent Transactions</h3>
+                </div>
+                <div class="card-body table-responsive p-0">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Module</th>
+                                <th>Document No</th>
+                                <th>Party</th>
+                                <th>Date</th>
+                                <th class="text-right">Amount</th>
+                                <th>Status</th>
+                                <th class="text-center">Report</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentTxBody"></tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/AdminLte/plugins/chart.js/Chart.min.js"></script>
+    <script>
+        var trendChart = null;
+        var statusChart = null;
+
+        function fmtMoney(val) {
+            return Number(val || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function fmtInt(val) {
+            return Number(val || 0).toLocaleString();
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return $('<div>').text(text).html();
+        }
+
+        function loadDashboard() {
+            var year = $("#dashYear").val();
+            var month = $("#dashMonth").val();
+            var fromDate = $("#dashFromDate").val();
+            var toDate = $("#dashToDate").val();
+
+            $("#chartYearLabel").text(year);
+
+            $.ajax({
+                url: "/Home/GetDashboardData",
+                type: "GET",
+                data: {
+                    year: year || null,
+                    month: month || null,
+                    fromDate: fromDate || null,
+                    toDate: toDate || null
+                },
+                success: function (res) {
+                    if (!res || !res.success || !res.data) {
+                        toastr.error(res && res.message ? res.message : "Failed to load dashboard data.");
+                        return;
+                    }
+                    renderDashboard(res.data);
+                },
+                error: function () {
+                    toastr.error("Error loading dashboard statistics.");
+                }
+            });
+        }
+
+        function renderDashboard(d) {
+            $("#kpiSalesAmt").text(fmtMoney(d.customerOrders.totalAmount));
+            $("#kpiSalesCount").text(fmtInt(d.customerOrders.totalRecords));
+            $("#kpiSalesToday").text(fmtInt(d.customerOrders.todayRecords));
+            $("#kpiSalesPending").text(fmtInt(d.customerOrders.pendingCount));
+
+            $("#kpiPurchaseAmt").text(fmtMoney(d.purchaseOrders.totalAmount));
+            $("#kpiPurchaseCount").text(fmtInt(d.purchaseOrders.totalRecords));
+            $("#kpiPurchaseToday").text(fmtInt(d.purchaseOrders.todayRecords));
+            $("#kpiPurchasePending").text(fmtInt(d.purchaseOrders.pendingCount));
+
+            $("#kpiCollectionAmt").text(fmtMoney(d.customerDeposits.totalAmount));
+            $("#kpiCollectionCount").text(fmtInt(d.customerDeposits.totalRecords));
+            $("#kpiCollectionMonth").text(fmtMoney(d.customerDeposits.currentMonthAmount));
+
+            $("#kpiPaymentAmt").text(fmtMoney(d.supplierDeposits.totalAmount));
+            $("#kpiPaymentCount").text(fmtInt(d.supplierDeposits.totalRecords));
+            $("#kpiPaymentMonth").text(fmtMoney(d.supplierDeposits.currentMonthAmount));
+
+            $("#mstCustomers").text(fmtInt(d.activeCustomers));
+            $("#mstSuppliers").text(fmtInt(d.activeSuppliers));
+            $("#mstProducts").text(fmtInt(d.activeProducts));
+            $("#kpiDamageAmt").text(fmtMoney(d.productDamages.totalAmount));
+
+            renderModuleTable(d);
+            renderTrendChart(d.monthlyTrends || []);
+            renderStatusChart(d.orderStatusBreakdown || []);
+            renderTopCustomers(d.topCustomers || []);
+            renderTopProducts(d.topProducts || []);
+            renderRecentTransactions(d.recentTransactions || []);
+        }
+
+        function renderModuleTable(d) {
+            var rows = [
+                { name: "Sales / Customer Orders", stat: d.customerOrders, url: "/CustomerOrder/Index" },
+                { name: "Customer Deliveries", stat: d.customerDeliveries, url: "/CustomerDelivery/Index" },
+                { name: "Customer Returns", stat: d.customerReturns, url: "/CustomerReturn/Index" },
+                { name: "Purchase Orders", stat: d.purchaseOrders, url: "/PurchaseOrder/Index" },
+                { name: "Purchase Receipts", stat: d.purchaseReceipts, url: "/PurchaseReceipt/Index" },
+                { name: "Purchase Returns", stat: d.purchaseReturns, url: "/PurchaseReturn/Index" },
+                { name: "Dealer Collections", stat: d.customerDeposits, url: "/CustomerDeposit/Index" },
+                { name: "Supplier Payments", stat: d.supplierDeposits, url: "/SupplierDeposit/Index" },
+                { name: "Production", stat: d.productions, url: "/Production/Index" },
+                { name: "Sample Deliveries", stat: d.sampleDeliveries, url: "/SampleDelivery/Index" },
+                { name: "Product Damages", stat: d.productDamages, url: "/ProductDamage/Index" }
+            ];
+
+            var html = "";
+            rows.forEach(function (r) {
+                var s = r.stat || {};
+                html += `<tr>
+                    <td><a href="${r.url}" class="font-weight-bold">${r.name}</a></td>
+                    <td class="text-right">${fmtInt(s.totalRecords)}</td>
+                    <td class="text-right">${fmtInt(s.todayRecords)}</td>
+                    <td class="text-right">${fmtInt(s.currentMonthRecords)}</td>
+                    <td class="text-right"><span class="badge badge-warning">${fmtInt(s.pendingCount)}</span></td>
+                    <td class="text-right"><span class="badge badge-success">${fmtInt(s.approvedCount)}</span></td>
+                    <td class="text-right"><span class="badge badge-danger">${fmtInt(s.cancelledCount)}</span></td>
+                    <td class="text-right">${fmtMoney(s.totalQuantity)}</td>
+                    <td class="text-right font-weight-bold">${fmtMoney(s.totalAmount)}</td>
+                </tr>`;
+            });
+            $("#moduleSummaryBody").html(html);
+        }
+
+        function renderTrendChart(trends) {
+            var labels = trends.map(x => x.monthName);
+            var sales = trends.map(x => x.salesAmount);
+            var purchases = trends.map(x => x.purchaseAmount);
+            var collections = trends.map(x => x.collectionAmount);
+
+            if (trendChart) trendChart.destroy();
+            var ctx = document.getElementById("monthlyTrendChart").getContext("2d");
+            trendChart = new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: "Sales Orders", backgroundColor: "#17a2b8", data: sales },
+                        { label: "Purchase Orders", backgroundColor: "#007bff", data: purchases },
+                        { label: "Collections", backgroundColor: "#28a745", data: collections }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { yAxes: [{ ticks: { beginAtZero: true } }] }
+                }
+            });
+        }
+
+        function renderStatusChart(items) {
+            var labels = items.length ? items.map(x => x.status) : ["No Data"];
+            var counts = items.length ? items.map(x => x.count) : [1];
+            var colors = items.length
+                ? ["#007bff", "#28a745", "#ffc107", "#dc3545", "#6c757d", "#17a2b8"]
+                : ["#e9ecef"];
+
+            if (statusChart) statusChart.destroy();
+            var ctx = document.getElementById("orderStatusChart").getContext("2d");
+            statusChart = new Chart(ctx, {
+                type: "doughnut",
+                data: {
+                    labels: labels,
+                    datasets: [{ data: counts, backgroundColor: colors }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        function renderTopCustomers(list) {
+            if (!list.length) {
+                $("#topCustomersBody").html("<tr><td colspan='3' class='text-center text-muted py-2'>No records found.</td></tr>");
+                return;
+            }
+            var html = "";
+            list.forEach(function (item) {
+                html += `<tr>
+                    <td>${escapeHtml(item.name)}</td>
+                    <td class="text-right">${fmtInt(item.recordCount)}</td>
+                    <td class="text-right font-weight-bold">${fmtMoney(item.totalValue)}</td>
+                </tr>`;
+            });
+            $("#topCustomersBody").html(html);
+        }
+
+        function renderTopProducts(list) {
+            if (!list.length) {
+                $("#topProductsBody").html("<tr><td colspan='3' class='text-center text-muted py-2'>No records found.</td></tr>");
+                return;
+            }
+            var html = "";
+            list.forEach(function (item) {
+                html += `<tr>
+                    <td>${escapeHtml(item.name)}</td>
+                    <td class="text-right">${fmtInt(item.recordCount)}</td>
+                    <td class="text-right font-weight-bold">${fmtMoney(item.totalValue)}</td>
+                </tr>`;
+            });
+            $("#topProductsBody").html(html);
+        }
+
+        function renderRecentTransactions(list) {
+            if (!list.length) {
+                $("#recentTxBody").html("<tr><td colspan='7' class='text-center text-muted py-2'>No recent transactions found.</td></tr>");
+                return;
+            }
+            var html = "";
+            list.forEach(function (tx) {
+                var dateStr = tx.transactionDate ? tx.transactionDate.substring(0, 10) : "";
+                html += `<tr>
+                    <td><span class="badge badge-light border">${escapeHtml(tx.module)}</span></td>
+                    <td class="font-weight-bold">${escapeHtml(tx.documentNo)}</td>
+                    <td>${escapeHtml(tx.partyName)}</td>
+                    <td>${dateStr}</td>
+                    <td class="text-right">${fmtMoney(tx.amount)}</td>
+                    <td><span class="badge badge-info">${escapeHtml(tx.status)}</span></td>
+                    <td class="text-center">
+                        <a href="${tx.url}" target="_blank" class="btn btn-xs btn-outline-info" title="Open Report">
+                            <i class="fas fa-print"></i>
+                        </a>
+                    </td>
+                </tr>`;
+            });
+            $("#recentTxBody").html(html);
+        }
+
+        $(document).ready(function () {
+            loadDashboard();
+
+            $("#btnApplyFilter").on("click", function () {
+                loadDashboard();
+            });
+
+            $("#btnResetFilter").on("click", function () {
+                $("#dashYear").val("@currentYear");
+                $("#dashMonth").val("");
+                $("#dashFromDate").val("");
+                $("#dashToDate").val("");
+                loadDashboard();
+            });
+        });
+    </script>
+}

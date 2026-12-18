@@ -1,0 +1,86 @@
+@model DealerManagement.Model.Entities.PurchaseOrderMaster
+@{
+    Layout = "~/Views/Shared/_ReportLayout.cshtml";
+    ViewData["ReportTitle"] = "Purchase Order Voucher";
+    ViewData["ReportSubtitle"] = $"PO No: {Model.PurchaseOrderNo}";
+    decimal grandTotal = 0;
+    decimal totalQty = 0;
+    decimal totalDiscount = 0;
+    decimal totalTax = 0;
+    int sl = 1;
+}
+
+<div class="info-grid">
+    <div class="info-row">
+        <div class="info-cell"><span class="info-label">PO Number:</span> <strong>@Model.PurchaseOrderNo</strong></div>
+        <div class="info-cell"><span class="info-label">Order Date:</span> @Model.OrderDate.ToString("dd MMM yyyy")</div>
+    </div>
+    <div class="info-row">
+        <div class="info-cell"><span class="info-label">Supplier:</span> @(Model.SupplierName ?? "-")</div>
+        <div class="info-cell"><span class="info-label">Expected Date:</span> @(Model.ExpectedDate.HasValue ? Model.ExpectedDate.Value.ToString("dd MMM yyyy") : "-")</div>
+    </div>
+    <div class="info-row">
+        <div class="info-cell"><span class="info-label">Status:</span> <span class="badge badge-info">@Model.Status</span></div>
+        <div class="info-cell"><span class="info-label">Created By:</span> @(Model.CreatedBy ?? "-")</div>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.Remarks))
+    {
+        <div class="info-row">
+            <div class="info-cell" colspan="2"><span class="info-label">Remarks:</span> @Model.Remarks</div>
+        </div>
+    }
+</div>
+
+<table class="report-table">
+    <thead>
+        <tr>
+            <th class="text-center" style="width:45px;">#</th>
+            <th>Product Code</th>
+            <th>Product Name</th>
+            <th>Unit</th>
+            <th class="text-right">Qty</th>
+            <th class="text-right">Unit Price</th>
+            <th class="text-right">Discount</th>
+            <th class="text-right">Tax</th>
+            <th class="text-right">Line Total</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model.DetailsList != null && Model.DetailsList.Count > 0)
+        {
+            foreach (var item in Model.DetailsList)
+            {
+                var lineTotal = item.LineTotal > 0 ? item.LineTotal : (item.Quantity * item.UnitPrice) - item.DiscountAmount + item.TaxAmount;
+                totalQty += item.Quantity;
+                totalDiscount += item.DiscountAmount;
+                totalTax += item.TaxAmount;
+                grandTotal += lineTotal;
+                <tr>
+                    <td class="text-center">@(sl++)</td>
+                    <td>@(item.ProductCode ?? "-")</td>
+                    <td>@(item.ProductNameText ?? "-")</td>
+                    <td>@(item.UnitName ?? "-")</td>
+                    <td class="text-right">@item.Quantity.ToString("N2")</td>
+                    <td class="text-right">@item.UnitPrice.ToString("N2")</td>
+                    <td class="text-right">@item.DiscountAmount.ToString("N2")</td>
+                    <td class="text-right">@item.TaxAmount.ToString("N2")</td>
+                    <td class="text-right font-weight-bold">@lineTotal.ToString("N2")</td>
+                </tr>
+            }
+        }
+        else
+        {
+            <tr><td colspan="9" class="text-center text-muted">No line items found.</td></tr>
+        }
+    </tbody>
+    <tfoot>
+        <tr>
+            <td colspan="4" class="text-right">Total</td>
+            <td class="text-right">@totalQty.ToString("N2")</td>
+            <td></td>
+            <td class="text-right">@totalDiscount.ToString("N2")</td>
+            <td class="text-right">@totalTax.ToString("N2")</td>
+            <td class="text-right">@grandTotal.ToString("N2")</td>
+        </tr>
+    </tfoot>
+</table>

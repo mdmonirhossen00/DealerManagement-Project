@@ -1,0 +1,73 @@
+@model DealerManagement.Model.Entities.SampleDeliveryMaster
+@{
+    Layout = "~/Views/Shared/_ReportLayout.cshtml";
+    ViewData["ReportTitle"] = "Sample Delivery Challan";
+    ViewData["ReportSubtitle"] = $"Sample No: {Model.SampleDeliveryNo}";
+    decimal grandTotal = 0;
+    decimal totalQty = 0;
+    int sl = 1;
+}
+
+<div class="info-grid">
+    <div class="info-row">
+        <div class="info-cell"><span class="info-label">Sample No:</span> <strong>@Model.SampleDeliveryNo</strong></div>
+        <div class="info-cell"><span class="info-label">Delivery Date:</span> @Model.DeliveryDate.ToString("dd MMM yyyy")</div>
+    </div>
+    <div class="info-row">
+        <div class="info-cell"><span class="info-label">Customer / Client:</span> @(Model.CustomerName ?? "-")</div>
+        <div class="info-cell"><span class="info-label">Recipient:</span> @(Model.DeliveryTo ?? "-")</div>
+    </div>
+    <div class="info-row">
+        <div class="info-cell"><span class="info-label">Purpose:</span> @(Model.Purpose ?? "-")</div>
+        <div class="info-cell"><span class="info-label">Status:</span> <span class="badge badge-info">@Model.Status</span></div>
+    </div>
+</div>
+
+<table class="report-table">
+    <thead>
+        <tr>
+            <th class="text-center" style="width:45px;">#</th>
+            <th>Product Code</th>
+            <th>Product Name</th>
+            <th>Unit</th>
+            <th class="text-right">Qty</th>
+            <th class="text-right">Unit Cost</th>
+            <th>Returnable</th>
+            <th class="text-right">Total Cost</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model.DetailsList != null && Model.DetailsList.Count > 0)
+        {
+            foreach (var item in Model.DetailsList)
+            {
+                var unitCost = item.UnitCost ?? 0;
+                var lineTotal = item.Quantity * unitCost;
+                totalQty += item.Quantity;
+                grandTotal += lineTotal;
+                <tr>
+                    <td class="text-center">@(sl++)</td>
+                    <td>@(item.ProductCode ?? "-")</td>
+                    <td>@(item.ProductNameText ?? "-")</td>
+                    <td>@(item.UnitName ?? "-")</td>
+                    <td class="text-right">@item.Quantity.ToString("N2")</td>
+                    <td class="text-right">@unitCost.ToString("N2")</td>
+                    <td>@(item.IsReturnable ? "Yes" : "No")</td>
+                    <td class="text-right font-weight-bold">@lineTotal.ToString("N2")</td>
+                </tr>
+            }
+        }
+        else
+        {
+            <tr><td colspan="8" class="text-center text-muted">No line items found.</td></tr>
+        }
+    </tbody>
+    <tfoot>
+        <tr>
+            <td colspan="4" class="text-right">Total</td>
+            <td class="text-right">@totalQty.ToString("N2")</td>
+            <td colspan="2"></td>
+            <td class="text-right">@grandTotal.ToString("N2")</td>
+        </tr>
+    </tfoot>
+</table>

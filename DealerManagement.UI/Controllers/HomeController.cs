@@ -22,15 +22,18 @@ namespace DealerManagement.UI.Controllers
     {
         private readonly IMenuService _menuService;
         private readonly IUserService _userService;
+        private readonly IDashboardService _dashboardService;
         private readonly IWebHostEnvironment _webHostEnvironment;
 
         public HomeController(
             IMenuService menuService, 
             IUserService userService, 
+            IDashboardService dashboardService,
             IWebHostEnvironment webHostEnvironment)
         {
             _menuService = menuService;
             _userService = userService;
+            _dashboardService = dashboardService;
             _webHostEnvironment = webHostEnvironment;
         }
 
@@ -38,6 +41,13 @@ namespace DealerManagement.UI.Controllers
         public IActionResult Index()
         {
             return View();
+        }
+
+        [HttpGet]
+        public async Task<JsonResult> GetDashboardData(DateTime? fromDate, DateTime? toDate, int? year, int? month)
+        {
+            var result = await _dashboardService.GetDashboardSummaryAsync(fromDate, toDate, year, month);
+            return Json(result);
         }
 
         [HttpGet]

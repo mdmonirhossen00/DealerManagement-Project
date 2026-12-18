@@ -83,6 +83,17 @@ namespace DealerManagement.UI.Controllers
             return Json(result);
         }
 
+        [HttpGet]
+        public async Task<IActionResult> Report(long id)
+        {
+            var model = await _service.GetByIdWithDetailsAsync(id);
+            if (model == null)
+            {
+                return NotFound();
+            }
+            return View(model);
+        }
+
         [HttpPost]
         public async Task<IActionResult> Delete(long id)
         {

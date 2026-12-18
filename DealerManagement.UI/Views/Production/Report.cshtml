@@ -1,0 +1,76 @@
+@model DealerManagement.Model.Entities.ProductionMaster
+@{
+    Layout = "~/Views/Shared/_ReportLayout.cshtml";
+    ViewData["ReportTitle"] = "Production Batch Sheet";
+    ViewData["ReportSubtitle"] = $"Batch No: {Model.ProductionNo}";
+    decimal grandTotal = 0;
+    decimal totalQty = 0;
+    int sl = 1;
+}
+
+<div class="info-grid">
+    <div class="info-row">
+        <div class="info-cell"><span class="info-label">Production No:</span> <strong>@Model.ProductionNo</strong></div>
+        <div class="info-cell"><span class="info-label">Production Date:</span> @Model.ProductionDate.ToString("dd MMM yyyy")</div>
+    </div>
+    <div class="info-row">
+        <div class="info-cell"><span class="info-label">Created By:</span> @(Model.CreatedBy ?? "-")</div>
+        <div class="info-cell"><span class="info-label">Status:</span> <span class="badge badge-info">@Model.Status</span></div>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.Remarks))
+    {
+        <div class="info-row">
+            <div class="info-cell" colspan="2"><span class="info-label">Remarks:</span> @Model.Remarks</div>
+        </div>
+    }
+</div>
+
+<table class="report-table">
+    <thead>
+        <tr>
+            <th class="text-center" style="width:45px;">#</th>
+            <th>Product Code</th>
+            <th>Product Name</th>
+            <th>Unit</th>
+            <th class="text-right">Qty</th>
+            <th class="text-right">Unit Cost</th>
+            <th class="text-right">Total Cost</th>
+            <th>Remarks</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model.DetailsList != null && Model.DetailsList.Count > 0)
+        {
+            foreach (var item in Model.DetailsList)
+            {
+                var unitCost = item.UnitCost ?? 0;
+                var lineTotal = item.Quantity * unitCost;
+                totalQty += item.Quantity;
+                grandTotal += lineTotal;
+                <tr>
+                    <td class="text-center">@(sl++)</td>
+                    <td>@(item.ProductCode ?? "-")</td>
+                    <td>@(item.ProductNameText ?? "-")</td>
+                    <td>@(item.UnitName ?? "-")</td>
+                    <td class="text-right">@item.Quantity.ToString("N2")</td>
+                    <td class="text-right">@unitCost.ToString("N2")</td>
+                    <td class="text-right font-weight-bold">@lineTotal.ToString("N2")</td>
+                    <td>@(item.Remarks ?? "-")</td>
+                </tr>
+            }
+        }
+        else
+        {
+            <tr><td colspan="8" class="text-center text-muted">No line items found.</td></tr>
+        }
+    </tbody>
+    <tfoot>
+        <tr>
+            <td colspan="4" class="text-right">Total</td>
+            <td class="text-right">@totalQty.ToString("N2")</td>
+            <td></td>
+            <td class="text-right">@grandTotal.ToString("N2")</td>
+            <td></td>
+        </tr>
+    </tfoot>
+</table>

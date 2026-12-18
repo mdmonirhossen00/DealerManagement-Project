@@ -1,0 +1,46 @@
+@model DealerManagement.Model.Entities.SupplierDeposit
+@{
+    Layout = "~/Views/Shared/_ReportLayout.cshtml";
+    ViewData["ReportTitle"] = "Supplier Payment Voucher";
+    ViewData["ReportSubtitle"] = $"Voucher No: {Model.DepositNo}";
+}
+
+<div class="info-grid">
+    <div class="info-row">
+        <div class="info-cell"><span class="info-label">Voucher No:</span> <strong>@Model.DepositNo</strong></div>
+        <div class="info-cell"><span class="info-label">Payment Date:</span> @Model.DepositDate.ToString("dd MMM yyyy")</div>
+    </div>
+    <div class="info-row">
+        <div class="info-cell"><span class="info-label">Supplier:</span> @(Model.SupplierName ?? "-")</div>
+        <div class="info-cell"><span class="info-label">Payment Method:</span> @(Model.PaymentMethod ?? "-")</div>
+    </div>
+    <div class="info-row">
+        <div class="info-cell"><span class="info-label">Reference / Cheque:</span> @(Model.ReferenceNo ?? "-")</div>
+        <div class="info-cell"><span class="info-label">Status:</span> <span class="badge badge-success">@Model.Status</span></div>
+    </div>
+</div>
+
+<table class="report-table">
+    <thead>
+        <tr>
+            <th>Description</th>
+            <th>Payment Mode</th>
+            <th>Reference No</th>
+            <th class="text-right">Amount</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>Payment issued to <strong>@(Model.SupplierName ?? "Supplier")</strong><br /><small class="text-muted">@(Model.Remarks ?? "")</small></td>
+            <td>@(Model.PaymentMethod ?? "-")</td>
+            <td>@(Model.ReferenceNo ?? "-")</td>
+            <td class="text-right font-weight-bold">@Model.Amount.ToString("N2")</td>
+        </tr>
+    </tbody>
+    <tfoot>
+        <tr>
+            <td colspan="3" class="text-right">Total Paid Amount</td>
+            <td class="text-right">@Model.Amount.ToString("N2")</td>
+        </tr>
+    </tfoot>
+</table>

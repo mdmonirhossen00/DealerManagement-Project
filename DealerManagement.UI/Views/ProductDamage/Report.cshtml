@@ -1,0 +1,75 @@
+@model DealerManagement.Model.Entities.ProductDamageMaster
+@{
+    Layout = "~/Views/Shared/_ReportLayout.cshtml";
+    ViewData["ReportTitle"] = "Damage / Broken / Missing Report";
+    ViewData["ReportSubtitle"] = $"Report No: {Model.DamageReportNo}";
+    decimal grandTotalLoss = 0;
+    decimal totalQty = 0;
+    int sl = 1;
+}
+
+<div class="info-grid">
+    <div class="info-row">
+        <div class="info-cell"><span class="info-label">Report No:</span> <strong>@Model.DamageReportNo</strong></div>
+        <div class="info-cell"><span class="info-label">Report Date:</span> @Model.ReportDate.ToString("dd MMM yyyy")</div>
+    </div>
+    <div class="info-row">
+        <div class="info-cell"><span class="info-label">Report Type:</span> @(Model.ReportType ?? "-")</div>
+        <div class="info-cell"><span class="info-label">Location:</span> @(Model.LocationName ?? "-")</div>
+    </div>
+    <div class="info-row">
+        <div class="info-cell"><span class="info-label">Reported By:</span> @(Model.ReportedBy ?? "-")</div>
+        <div class="info-cell"><span class="info-label">Status:</span> <span class="badge badge-info">@Model.Status</span></div>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(Model.Remarks))
+    {
+        <div class="info-row">
+            <div class="info-cell" colspan="2"><span class="info-label">Remarks:</span> @Model.Remarks</div>
+        </div>
+    }
+</div>
+
+<table class="report-table">
+    <thead>
+        <tr>
+            <th class="text-center" style="width:45px;">#</th>
+            <th>Product Code</th>
+            <th>Product Name</th>
+            <th>Unit</th>
+            <th class="text-right">Qty</th>
+            <th class="text-right">Estimated Loss</th>
+            <th>Reason</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model.DetailsList != null && Model.DetailsList.Count > 0)
+        {
+            foreach (var item in Model.DetailsList)
+            {
+                totalQty += item.Quantity;
+                grandTotalLoss += item.EstimatedLoss;
+                <tr>
+                    <td class="text-center">@(sl++)</td>
+                    <td>@(item.ProductCode ?? "-")</td>
+                    <td>@(item.ProductNameText ?? "-")</td>
+                    <td>@(item.UnitName ?? "-")</td>
+                    <td class="text-right">@item.Quantity.ToString("N2")</td>
+                    <td class="text-right font-weight-bold">@item.EstimatedLoss.ToString("N2")</td>
+                    <td>@(item.Reason ?? "-")</td>
+                </tr>
+            }
+        }
+        else
+        {
+            <tr><td colspan="7" class="text-center text-muted">No line items found.</td></tr>
+        }
+    </tbody>
+    <tfoot>
+        <tr>
+            <td colspan="4" class="text-right">Total</td>
+            <td class="text-right">@totalQty.ToString("N2")</td>
+            <td class="text-right">@grandTotalLoss.ToString("N2")</td>
+            <td></td>
+        </tr>
+    </tfoot>
+</table>

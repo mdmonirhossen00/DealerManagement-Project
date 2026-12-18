@@ -1,0 +1,46 @@
+@model DealerManagement.Model.Entities.CustomerCommission
+@{
+    Layout = "~/Views/Shared/_ReportLayout.cshtml";
+    ViewData["ReportTitle"] = "Dealer Commission Voucher";
+    ViewData["ReportSubtitle"] = $"Commission ID: #{Model.CustomerCommissionID}";
+}
+
+<div class="info-grid">
+    <div class="info-row">
+        <div class="info-cell"><span class="info-label">Customer / Dealer:</span> <strong>@(Model.CustomerName ?? "-")</strong></div>
+        <div class="info-cell"><span class="info-label">Commission Date:</span> @Model.CommissionDate.ToString("dd MMM yyyy")</div>
+    </div>
+    <div class="info-row">
+        <div class="info-cell"><span class="info-label">Commission Type:</span> @(Model.CommissionType ?? "-")</div>
+        <div class="info-cell"><span class="info-label">Reference No:</span> @(Model.ReferenceNo ?? "-")</div>
+    </div>
+    <div class="info-row">
+        <div class="info-cell"><span class="info-label">Status:</span> <span class="badge badge-success">@Model.Status</span></div>
+        <div class="info-cell"><span class="info-label">Created At:</span> @Model.CreatedAt.ToString("dd MMM yyyy")</div>
+    </div>
+</div>
+
+<table class="report-table">
+    <thead>
+        <tr>
+            <th>Particulars</th>
+            <th>Commission Type</th>
+            <th>Reference No</th>
+            <th class="text-right">Commission Amount</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>Commission credited to <strong>@(Model.CustomerName ?? "Customer")</strong><br /><small class="text-muted">@(Model.Remarks ?? "")</small></td>
+            <td>@(Model.CommissionType ?? "-")</td>
+            <td>@(Model.ReferenceNo ?? "-")</td>
+            <td class="text-right font-weight-bold">@Model.CommissionAmount.ToString("N2")</td>
+        </tr>
+    </tbody>
+    <tfoot>
+        <tr>
+            <td colspan="3" class="text-right">Total Commission Amount</td>
+            <td class="text-right">@Model.CommissionAmount.ToString("N2")</td>
+        </tr>
+    </tfoot>
+</table>

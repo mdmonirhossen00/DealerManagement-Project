@@ -81,10 +81,13 @@
                 columns: [
                     {
                         title: "Action",
-                        width: "110px",
+                        width: "145px",
                         template: function (dataItem) {
                             return `<a href='/PurchaseOrder/Edit/${dataItem.purchaseOrderID}' class='btn btn-primary btn-sm mr-1' title='Edit'>
                                         <i class='fas fa-pencil-alt'></i>
+                                    </a>
+                                    <a href='/PurchaseOrder/Report/${dataItem.purchaseOrderID}' target='_blank' class='btn btn-info btn-sm mr-1' title='Report'>
+                                        <i class='fas fa-file-alt'></i>
                                     </a>
                                     <button type='button' class='btn btn-danger btn-sm' onclick='deletePO(${dataItem.purchaseOrderID})' title='Delete'>
                                         <i class='fas fa-trash'></i>
